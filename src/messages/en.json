@@ -1,0 +1,48 @@
+{
+  "brand": {
+    "tagline": "CROSS-CAMPUS STUDENT HUB"
+  },
+  "navigation": {
+    "primary": "Main navigation",
+    "home": "Home",
+    "profile": "Profile",
+    "language": "Interface language",
+    "openProfile": "Open profile",
+    "backToHome": "Back to home"
+  },
+  "home": {
+    "campusIntroLabel": "Student community",
+    "communityHeading": "CAMPUS COMMUNITY",
+    "onlineCount": "5 ONLINE",
+    "campusNowTitle": "Around campus",
+    "spotlightCount": "SPOTLIGHT / 01",
+    "liveNow": "LIVE NOW",
+    "eventCategory": "CAMPUS EVENT / CREATIVE ARTS",
+    "eventTitle": "Creative Market",
+    "eventDescription": "A showcase of local art & afternoon music.",
+    "eventHost": "Creative Society",
+    "eventAttendance": "28 students attending",
+    "agendaTitle": "Upcoming agenda",
+    "thisWeek": "THIS WEEK",
+    "agendaMonth": "DEC",
+    "agendaStudy": "Study session",
+    "agendaStudyPlace": "Main library",
+    "agendaFilm": "Campus film discussion",
+    "agendaFilmPlace": "Arts room",
+    "public": "PUBLIC",
+    "university": "SAME UNIVERSITY",
+    "originalLanguage": "Original language",
+    "openStatus": "Open",
+    "footerNote": "One campus, many stories."
+  },
+  "profile": {
+    "profileLabel": "STUDENT PROFILE",
+    "aboutTitle": "ABOUT",
+    "universityLabel": "University",
+    "countryLabel": "Country",
+    "languagesLabel": "Communication languages",
+    "interestsLabel": "INTERESTS",
+    "goalsTitle": "My goals",
+    "recentLabel": "RECENT"
+  }
+}

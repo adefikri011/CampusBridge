@@ -1,0 +1,48 @@
+{
+  "brand": {
+    "tagline": "RUANG SOSIAL MAHASISWA"
+  },
+  "navigation": {
+    "primary": "Navigasi utama",
+    "home": "Beranda",
+    "profile": "Profil",
+    "language": "Bahasa tampilan",
+    "openProfile": "Buka profil",
+    "backToHome": "Kembali ke beranda"
+  },
+  "home": {
+    "campusIntroLabel": "Komunitas mahasiswa",
+    "communityHeading": "TEMAN KAMPUS",
+    "onlineCount": "5 ONLINE",
+    "campusNowTitle": "Lagi di kampus",
+    "spotlightCount": "SOROTAN / 01",
+    "liveNow": "SEDANG LIVE",
+    "eventCategory": "ACARA KAMPUS / EKRAF",
+    "eventTitle": "Pasar Kreatif",
+    "eventDescription": "Spotlight karya lokal & musik sore.",
+    "eventHost": "UKM Kreatif",
+    "eventAttendance": "28 mahasiswa hadir",
+    "agendaTitle": "Agenda terdekat",
+    "thisWeek": "MINGGU INI",
+    "agendaMonth": "DES",
+    "agendaStudy": "Nugas Bareng",
+    "agendaStudyPlace": "Perpustakaan pusat",
+    "agendaFilm": "Diskusi Film Kampus",
+    "agendaFilmPlace": "Ruang seni",
+    "public": "PUBLIK",
+    "university": "SATU UNIVERSITAS",
+    "originalLanguage": "Bahasa asli",
+    "openStatus": "Terbuka",
+    "footerNote": "Satu kampus, banyak cerita."
+  },
+  "profile": {
+    "profileLabel": "PROFIL MAHASISWA",
+    "aboutTitle": "TENTANG",
+    "universityLabel": "Universitas",
+    "countryLabel": "Negara",
+    "languagesLabel": "Bahasa komunikasi",
+    "interestsLabel": "MINAT",
+    "goalsTitle": "Tujuan saya",
+    "recentLabel": "TERBARU"
+  }
+}
