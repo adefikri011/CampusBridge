@@ -2,7 +2,14 @@
 
 import Image from "next/image";
 import { useTranslations } from "next-intl";
-import { House, MessageCircle, Plus, Sparkles, UserRound } from "lucide-react";
+import {
+  House,
+  MessageCircle,
+  Plus,
+  Search,
+  Sparkles,
+  UserRound,
+} from "lucide-react";
 import styles from "./page.module.css";
 
 function SkeletonBlock({ className }: { className: string }) {
@@ -34,12 +41,16 @@ export default function Loading() {
             <span>{navigationT("home")}</span>
           </div>
           <div className={styles.railButton}>
-            <MessageCircle aria-hidden="true" />
-            <span>{chatT("title")}</span>
+            <Search aria-hidden="true" />
+            <span>{navigationT("search")}</span>
           </div>
           <div className={styles.railButton}>
             <Plus aria-hidden="true" />
             <span>{postT("navTitle")}</span>
+          </div>
+          <div className={styles.railButton}>
+            <MessageCircle aria-hidden="true" />
+            <span>{chatT("title")}</span>
           </div>
           <div className={styles.railButton}>
             <UserRound aria-hidden="true" />
@@ -99,20 +110,39 @@ export default function Loading() {
             <SkeletonBlock className={styles.skeletonCounter} />
           </div>
           <SkeletonBlock className={styles.skeletonFeedNotice} />
-          {["first", "second"].map((item) => (
-            <div className={styles.demoPostCard} key={item}>
-              <div className={styles.demoPostHeader}>
-                <SkeletonBlock className={styles.skeletonPostAvatar} />
-                <span className={styles.skeletonPostIdentity}>
-                  <SkeletonBlock className={styles.skeletonPostName} />
-                  <SkeletonBlock className={styles.skeletonPostMeta} />
-                </span>
-                <SkeletonBlock className={styles.skeletonPostTime} />
+          <div className={styles.communityFeedTrack}>
+            {["first", "second"].map((item) => (
+              <div className={styles.communityFeedSlide} key={item}>
+                <div
+                  className={`${styles.communityPostCard} ${styles.skeletonCommunityPost}`}
+                >
+                  <div className={styles.skeletonCommunityPostHeader}>
+                    <SkeletonBlock
+                      className={styles.skeletonCommunityPostAuthor}
+                    />
+                    <SkeletonBlock
+                      className={styles.skeletonCommunityPostType}
+                    />
+                  </div>
+                  <div className={styles.skeletonCommunityPostCopy}>
+                    <SkeletonBlock
+                      className={styles.skeletonCommunityPostLabel}
+                    />
+                    <SkeletonBlock
+                      className={styles.skeletonCommunityPostTitle}
+                    />
+                    <SkeletonBlock
+                      className={styles.skeletonCommunityPostDescription}
+                    />
+                    <SkeletonBlock
+                      className={styles.skeletonCommunityPostDescriptionShort}
+                    />
+                  </div>
+                  <SkeletonBlock className={styles.skeletonCommunityPostMeta} />
+                </div>
               </div>
-              <SkeletonBlock className={styles.skeletonPostBody} />
-              <SkeletonBlock className={styles.skeletonPostBodyShort} />
-            </div>
-          ))}
+            ))}
+          </div>
         </section>
 
         <section className={styles.skeletonSection} aria-hidden="true">
@@ -157,12 +187,18 @@ export default function Loading() {
           <span>{navigationT("home")}</span>
         </button>
         <button type="button" disabled tabIndex={-1}>
-          <MessageCircle aria-hidden="true" />
-          <span>{chatT("title")}</span>
+          <Search aria-hidden="true" />
+          <span>{navigationT("search")}</span>
+        </button>
+        <button className={styles.createPostNavButton} type="button" disabled tabIndex={-1}>
+          <span className={styles.createPostNavIcon}>
+            <Plus aria-hidden="true" />
+          </span>
+          <span>{postT("navTitle")}</span>
         </button>
         <button type="button" disabled tabIndex={-1}>
-          <Plus aria-hidden="true" />
-          <span>{postT("navTitle")}</span>
+          <MessageCircle aria-hidden="true" />
+          <span>{chatT("title")}</span>
         </button>
         <button type="button" disabled tabIndex={-1}>
           <UserRound aria-hidden="true" />
