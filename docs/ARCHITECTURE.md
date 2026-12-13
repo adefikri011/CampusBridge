@@ -37,6 +37,7 @@ Browser / installed PWA
 - **Route Handlers:** HTTP parsing, authentication, Zod validation, status/error mapping, and response serialization. Keep handlers thin.
 - **Services:** profile/Goal Card rules, visibility checks, translation orchestration, typed Supabase operations.
 - **Supabase:** source of truth for identity and persisted data; enforce access with RLS as well as server checks.
+- **University catalog:** search the Hipo public university directory over HTTPS from the server and cache only bounded search results in Supabase. Use the service-role key only for this catalog cache after authenticating the caller; never use it for user profile or Goal Card operations. The directory is not proof of enrollment.
 - **Gemini:** optional content transformation only. Output never grants access or changes visibility.
 - **next-intl:** interface copy only, not user-generated content translation.
 
