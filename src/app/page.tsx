@@ -1,20 +1,22 @@
 "use client";
 
 import Image from "next/image";
-import { useState } from "react";
+import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { useTranslations } from "next-intl";
 import {
   ArrowLeft,
   ArrowRight,
-  BatteryFull,
-  BookOpen,
+  Bell,
+  Check,
+  CircleHelp,
   House,
-  Languages,
-  MapPin,
-  Signal,
+  LogOut,
+  Pencil,
+  Settings,
+  Shield,
   Sparkles,
   UserRound,
-  Wifi,
+  X,
 } from "lucide-react";
 import { useInterfaceLocale } from "@/components/locale-provider";
 import styles from "./page.module.css";
@@ -32,6 +34,37 @@ type Goal = {
   createdAt: string;
   translation: null;
 };
+
+type ProfileData = {
+  id: string;
+  fullName: string;
+  username: string;
+  studyProgram: string;
+  bio: string;
+  university: string;
+  country: string;
+  primaryLanguage: string;
+  otherLanguages: string[];
+  interests: string[];
+};
+
+type EditableProfileField = "fullName" | "username" | "studyProgram" | "bio";
+type SettingsNotice = "privacy" | "help" | "logout";
+
+const settingsNoticeMessages = {
+  privacy: {
+    title: "privacyNoticeTitle",
+    message: "privacyNoticeMessage",
+  },
+  help: {
+    title: "helpNoticeTitle",
+    message: "helpNoticeMessage",
+  },
+  logout: {
+    title: "logoutNoticeTitle",
+    message: "logoutNoticeMessage",
+  },
+} as const;
 
 // UI-only example records; fields follow GET /api/v1/goals in API_CONTRACTS.md.
 const demoGoals: Goal[] = [
@@ -79,9 +112,12 @@ const demoGoals: Goal[] = [
   },
 ];
 
-const demoProfile = {
+// Username and study program are mock-only; the current profile API does not include them.
+const demoProfile: ProfileData = {
   id: "student-nara",
   fullName: "Nara Prameswari",
+  username: "@narapram",
+  studyProgram: "DKV ’23",
   bio: "Anak desain yang suka bikin zine, motret, dan ngulik acara kampus.",
   university: "Universitas Indonesia",
   country: "Indonesia",
@@ -98,7 +134,13 @@ const demoCommunity = [
   { name: "Alya", photoPosition: "91% 60%" },
 ];
 
-function Brand({ compact = false }: { compact?: boolean }) {
+function Brand({
+  compact = false,
+  tagline,
+}: {
+  compact?: boolean;
+  tagline?: string;
+}) {
   const t = useTranslations("brand");
 
   return (
@@ -119,7 +161,7 @@ function Brand({ compact = false }: { compact?: boolean }) {
             Campus<span>Bridge</span>
             <Sparkles className={styles.brandSparkle} aria-hidden="true" />
           </span>
-          <span className={styles.brandTagline}>{t("tagline")}</span>
+          <span className={styles.brandTagline}>{tagline ?? t("tagline")}</span>
         </span>
       )}
     </div>
@@ -129,13 +171,13 @@ function Brand({ compact = false }: { compact?: boolean }) {
 function Avatar({
   name,
   small = false,
-  large = false,
   photoPosition,
+  imageUrl,
 }: {
   name: string;
   small?: boolean;
-  large?: boolean;
   photoPosition?: string;
+  imageUrl?: string;
 }) {
   const initials = name
     .split(" ")
@@ -145,25 +187,31 @@ function Avatar({
 
   return (
     <span
-      className={`${styles.avatar} ${small ? styles.avatarSmall : ""} ${large ? styles.avatarLarge : ""}`}
+      className={`${styles.avatar} ${small ? styles.avatarSmall : ""}`}
       role="img"
       aria-label={name}
       style={
-        photoPosition
+        imageUrl
           ? {
-              backgroundImage: "url('/image/demo/campus-friends.jpg')",
-              backgroundPosition: photoPosition,
-              backgroundSize: "600% auto",
+              backgroundImage: `url("${imageUrl}")`,
+              backgroundPosition: "center",
+              backgroundSize: "cover",
             }
-          : undefined
+          : photoPosition
+            ? {
+                backgroundImage: "url('/image/demo/campus-friends.jpg')",
+                backgroundPosition: photoPosition,
+                backgroundSize: "600% auto",
+              }
+            : undefined
       }
     >
-      {!photoPosition && initials}
+      {!photoPosition && !imageUrl && initials}
     </span>
   );
 }
 
-function GoalList({
+function ProfileActivityList({
   goals,
   selectedGoal,
   onSelect,
@@ -175,57 +223,53 @@ function GoalList({
   const t = useTranslations("home");
 
   return (
-    <div className={styles.goalList}>
-      {goals.map((goal, index) => {
+    <div className={styles.profileActivityList}>
+      {goals.map((goal) => {
         const isSelected = selectedGoal === goal.id;
+        const descriptionId = `activity-description-${goal.id}`;
+        const detailsId = `activity-details-${goal.id}`;
 
         return (
           <article
             key={goal.id}
-            className={`${styles.goalCard} ${index === 0 ? styles.goalFeatured : ""}`}
+            className={styles.profileActivity}
           >
-            <div className={styles.goalTopline}>
-              <span className={styles.goalCategory}>
-                {index === 0 ? <Languages aria-hidden="true" /> : <BookOpen aria-hidden="true" />}
-                {goal.tags[0]?.name}
-              </span>
-              <span className={styles.visibilityBadge}>
-                {goal.visibility === "public" ? t("public") : t("university")}
-              </span>
+            <div className={styles.activityAvatar}>
+              <Avatar
+                name={goal.author.fullName}
+                small
+                photoPosition={
+                  goal.author.id === demoProfile.id ? "7% 60%" : undefined
+                }
+              />
             </div>
-            <button
-              className={styles.goalTitleButton}
-              type="button"
-              onClick={() => onSelect(goal.id)}
-              aria-expanded={isSelected}
-            >
-              <span>{goal.title}</span>
-              <ArrowRight aria-hidden="true" />
-            </button>
-            <p className={styles.goalDescription}>{goal.description}</p>
-            {isSelected && (
-              <p className={styles.goalExpanded}>
+            <div className={styles.profileActivityCopy}>
+              <button
+                className={styles.profileActivityTitle}
+                type="button"
+                onClick={() => onSelect(goal.id)}
+                aria-expanded={isSelected}
+                aria-controls={detailsId}
+                aria-describedby={descriptionId}
+              >
+                <span>{goal.title}</span>
+                <ArrowRight aria-hidden="true" />
+              </button>
+              <p
+                className={styles.profileActivityDescription}
+                id={descriptionId}
+              >
+                {goal.description}
+              </p>
+              <p
+                className={styles.profileActivityDetails}
+                id={detailsId}
+                hidden={!isSelected}
+              >
                 {t("originalLanguage")}: {goal.originalLanguage.toUpperCase()}
-                <span> · </span>
+                <span aria-hidden="true"> · </span>
                 {t("openStatus")}
               </p>
-            )}
-            <div className={styles.tagRow}>
-              {goal.tags.map((tag) => (
-                <span className={styles.tag} key={tag.id}>
-                  {tag.name}
-                </span>
-              ))}
-            </div>
-            <div className={styles.goalFooter}>
-              <Avatar name={goal.author.fullName} small />
-              <div className={styles.authorCopy}>
-                <span>{goal.author.fullName}</span>
-                <span>
-                  <MapPin aria-hidden="true" />
-                  {goal.university.name}
-                </span>
-              </div>
             </div>
           </article>
         );
@@ -362,9 +406,17 @@ function HomeView() {
 }
 
 function ProfileView({
+  profile,
+  profilePhoto,
+  showDemoSavedNotice,
+  onPhotoClick,
   selectedGoal,
   onSelectGoal,
 }: {
+  profile: ProfileData;
+  profilePhoto: string;
+  showDemoSavedNotice: boolean;
+  onPhotoClick: () => void;
   selectedGoal: string | null;
   onSelectGoal: (goalId: string) => void;
 }) {
@@ -373,53 +425,87 @@ function ProfileView({
 
   return (
     <section className={styles.profileView}>
-      <div className={styles.profileHero}>
-        <span className={styles.profileStatus}>{t("profileLabel")}</span>
-        <Avatar name={demoProfile.fullName} large />
-        <h1>{demoProfile.fullName}</h1>
-        <p>
-          {demoProfile.university} <span aria-hidden="true">·</span>{" "}
-          {demoProfile.country}
+      {showDemoSavedNotice && (
+        <p className={styles.profileSaveNotice} role="status">
+          {t("demoSavedNotice")}
         </p>
-      </div>
+      )}
+      <section className={styles.profileHero}>
+        <button
+          className={styles.profileHeroPhotoButton}
+          type="button"
+          onClick={onPhotoClick}
+          aria-label={t("openPhotoActions")}
+        >
+          <Image
+            className={styles.profileHeroImage}
+            src={profilePhoto}
+            alt=""
+            fill
+            sizes="(max-width: 700px) calc(100vw - 44px), 780px"
+            unoptimized={profilePhoto.startsWith("data:")}
+          />
+          <span className={styles.profileHeroShade} aria-hidden="true" />
+          <span className={styles.profilePhotoEditHint} aria-hidden="true">
+            <Pencil />
+          </span>
+        </button>
+        <span className={styles.profileStatus}>{t("studentBadge")}</span>
+        <h1>{profile.fullName}</h1>
+        <p>
+          {profile.username} <span aria-hidden="true">·</span>{" "}
+          {profile.studyProgram}
+        </p>
+        <p>
+          {profile.university} <span aria-hidden="true">·</span>{" "}
+          {profile.country}
+        </p>
+      </section>
 
-      <div className={styles.profileCard}>
-        <span className={styles.eyebrow}>{t("aboutTitle")}</span>
-        <p className={styles.bio}>{demoProfile.bio}</p>
+      <section
+        className={styles.profileCard}
+        aria-labelledby="profile-about-title"
+      >
+        <h2 className={styles.eyebrow} id="profile-about-title">
+          {t("aboutTitle", { name: profile.fullName.split(" ")[0] })}
+        </h2>
+        <p className={styles.bio}>{profile.bio}</p>
         <div className={styles.profileDetails}>
           <div>
+            <strong>{profile.university}</strong>
             <span>{t("universityLabel")}</span>
-            <strong>{demoProfile.university}</strong>
           </div>
           <div>
+            <strong>{profile.country}</strong>
             <span>{t("countryLabel")}</span>
-            <strong>{demoProfile.country}</strong>
           </div>
           <div>
-            <span>{t("languagesLabel")}</span>
             <strong>
-              {demoProfile.primaryLanguage}, {demoProfile.otherLanguages.join(", ")}
+              {[profile.primaryLanguage, ...profile.otherLanguages].join(
+                ", ",
+              )}
             </strong>
+            <span>{t("languagesLabel")}</span>
           </div>
         </div>
         <div className={styles.interestSection}>
           <span className={styles.eyebrow}>{t("interestsLabel")}</span>
           <div className={styles.tagRow}>
-            {demoProfile.interests.map((interest) => (
+            {profile.interests.map((interest) => (
               <span className={styles.tag} key={interest}>
                 {interest}
               </span>
             ))}
           </div>
         </div>
-      </div>
+      </section>
 
       <section className={styles.activityBlock}>
         <div className={styles.sectionHeading}>
-          <h2>{t("goalsTitle")}</h2>
+          <h2>{t("activityTitle")}</h2>
           <span className={styles.counter}>{t("recentLabel")}</span>
         </div>
-        <GoalList
+        <ProfileActivityList
           goals={ownGoals}
           selectedGoal={selectedGoal}
           onSelect={onSelectGoal}
@@ -429,10 +515,449 @@ function ProfileView({
   );
 }
 
+function EditProfileView({
+  profile,
+  profilePhoto,
+  photoError,
+  isPhotoReading,
+  onProfileChange,
+  onPhotoFileChange,
+  onSubmit,
+}: {
+  profile: ProfileData;
+  profilePhoto: string;
+  photoError: string | null;
+  isPhotoReading: boolean;
+  onProfileChange: (field: EditableProfileField, value: string) => void;
+  onPhotoFileChange: (event: ChangeEvent<HTMLInputElement>) => void;
+  onSubmit: (event: FormEvent<HTMLFormElement>) => void;
+}) {
+  const t = useTranslations("profile");
+  const photoInputRef = useRef<HTMLInputElement>(null);
+
+  return (
+    <section className={styles.editProfileView} aria-labelledby="edit-profile-title">
+      <div className={styles.editProfileIntro}>
+        <span className={styles.eyebrow}>{t("editEyebrow")}</span>
+        <h1 id="edit-profile-title">{t("editTitle")}</h1>
+        <p>{t("editDescription")}</p>
+      </div>
+
+      <form className={styles.editProfileForm} onSubmit={onSubmit}>
+        <button
+          className={styles.editPhotoCard}
+          type="button"
+          disabled={isPhotoReading}
+          onClick={() => photoInputRef.current?.click()}
+          aria-label={t("changePhoto")}
+        >
+          <span className={styles.editPhotoPreview}>
+            <Image
+              src={profilePhoto}
+              alt=""
+              fill
+              sizes="58px"
+              unoptimized={profilePhoto.startsWith("data:")}
+            />
+          </span>
+          <span className={styles.editPhotoCopy}>
+            <strong>{t("photoLabel")}</strong>
+            <span>{t("changePhoto")}</span>
+          </span>
+          <span className={styles.editPhotoIcon} aria-hidden="true">
+            <Pencil />
+          </span>
+        </button>
+        <input
+          ref={photoInputRef}
+          className={styles.hiddenFileInput}
+          type="file"
+          accept="image/jpeg,image/png,image/webp"
+          onChange={onPhotoFileChange}
+          aria-hidden="true"
+          tabIndex={-1}
+        />
+        {photoError && (
+          <p className={styles.photoError} role="alert">
+            {photoError}
+          </p>
+        )}
+        {isPhotoReading && (
+          <p className={styles.photoProcessing} role="status">
+            {t("photoProcessing")}
+          </p>
+        )}
+
+        <label className={styles.profileField}>
+          <span>{t("fullNameLabel")}</span>
+          <input
+            type="text"
+            name="fullName"
+            autoComplete="name"
+            maxLength={80}
+            required
+            value={profile.fullName}
+            onChange={(event) =>
+              onProfileChange("fullName", event.currentTarget.value)
+            }
+          />
+        </label>
+        <label className={styles.profileField}>
+          <span>{t("usernameLabel")}</span>
+          <input
+            type="text"
+            name="username"
+            autoComplete="username"
+            maxLength={32}
+            required
+            value={profile.username}
+            onChange={(event) =>
+              onProfileChange("username", event.currentTarget.value)
+            }
+          />
+        </label>
+        <label className={styles.profileField}>
+          <span>{t("studyProgramLabel")}</span>
+          <input
+            type="text"
+            name="studyProgram"
+            maxLength={80}
+            required
+            value={profile.studyProgram}
+            onChange={(event) =>
+              onProfileChange("studyProgram", event.currentTarget.value)
+            }
+          />
+        </label>
+        <label className={styles.profileField}>
+          <span>{t("bioLabel")}</span>
+          <textarea
+            name="bio"
+            rows={3}
+            maxLength={280}
+            value={profile.bio}
+            onChange={(event) =>
+              onProfileChange("bio", event.currentTarget.value)
+            }
+          />
+        </label>
+
+        <p className={styles.demoModeNotice}>{t("demoOnlyNotice")}</p>
+
+        <div className={styles.editProfileSaveBar}>
+          <button
+            className={styles.editProfileSaveButton}
+            type="submit"
+            disabled={isPhotoReading}
+          >
+            <Check aria-hidden="true" />
+            {t("saveChanges")}
+          </button>
+        </div>
+      </form>
+    </section>
+  );
+}
+
+function SettingsView({
+  profile,
+  profilePhoto,
+  notificationsEnabled,
+  onEditProfile,
+  onToggleNotifications,
+  onPrivacyClick,
+  onHelpClick,
+  onLogoutClick,
+}: {
+  profile: ProfileData;
+  profilePhoto: string;
+  notificationsEnabled: boolean;
+  onEditProfile: () => void;
+  onToggleNotifications: () => void;
+  onPrivacyClick: () => void;
+  onHelpClick: () => void;
+  onLogoutClick: () => void;
+}) {
+  const t = useTranslations("profile");
+
+  return (
+    <section className={styles.settingsView} aria-labelledby="settings-title">
+      <div className={styles.settingsIntro}>
+        <span className={styles.eyebrow}>{t("settingsEyebrow")}</span>
+        <h1 id="settings-title">{t("settingsTitle")}</h1>
+        <p>{t("settingsDescription")}</p>
+      </div>
+
+      <button
+        className={styles.settingsProfileCard}
+        type="button"
+        onClick={onEditProfile}
+      >
+        <span className={styles.settingsAvatar}>
+          <Image
+            src={profilePhoto}
+            alt=""
+            fill
+            sizes="52px"
+            unoptimized={profilePhoto.startsWith("data:")}
+          />
+        </span>
+        <span className={styles.settingsProfileCopy}>
+          <strong>{profile.fullName}</strong>
+          <span>
+            {profile.username} <span aria-hidden="true">·</span>{" "}
+            {profile.studyProgram}
+          </span>
+        </span>
+        <ArrowRight aria-hidden="true" />
+      </button>
+
+      <section
+        className={styles.settingsSection}
+        aria-labelledby="settings-group-title"
+      >
+        <h2 className={styles.eyebrow} id="settings-group-title">
+          {t("settingsGroupTitle")}
+        </h2>
+        <div className={styles.settingsList}>
+          <button
+            className={styles.settingsRow}
+            type="button"
+            onClick={onEditProfile}
+          >
+            <span className={styles.settingsIcon}>
+              <UserRound aria-hidden="true" />
+            </span>
+            <span className={styles.settingsRowCopy}>
+              <strong>{t("editAction")}</strong>
+              <span>{t("settingsEditDescription")}</span>
+            </span>
+            <ArrowRight aria-hidden="true" />
+          </button>
+          <button
+            className={styles.settingsRow}
+            type="button"
+            onClick={onPrivacyClick}
+          >
+            <span className={styles.settingsIcon}>
+              <Shield aria-hidden="true" />
+            </span>
+            <span className={styles.settingsRowCopy}>
+              <strong>{t("privacyTitle")}</strong>
+              <span>{t("privacyDescription")}</span>
+            </span>
+            <ArrowRight aria-hidden="true" />
+          </button>
+          <div className={styles.settingsRow}>
+            <span className={styles.settingsIcon}>
+              <Bell aria-hidden="true" />
+            </span>
+            <span className={styles.settingsRowCopy}>
+              <strong>{t("notificationsTitle")}</strong>
+              <span>{t("notificationsDescription")}</span>
+            </span>
+            <button
+              className={styles.settingsSwitch}
+              type="button"
+              role="switch"
+              aria-label={t("notificationsTitle")}
+              aria-checked={notificationsEnabled}
+              onClick={onToggleNotifications}
+            >
+              <span />
+            </button>
+          </div>
+          <button
+            className={styles.settingsRow}
+            type="button"
+            onClick={onHelpClick}
+          >
+            <span className={styles.settingsIcon}>
+              <CircleHelp aria-hidden="true" />
+            </span>
+            <span className={styles.settingsRowCopy}>
+              <strong>{t("helpTitle")}</strong>
+              <span>{t("helpDescription")}</span>
+            </span>
+            <ArrowRight aria-hidden="true" />
+          </button>
+        </div>
+      </section>
+
+      <p className={styles.settingsDemoNotice}>{t("settingsDemoNotice")}</p>
+      <div className={styles.settingsLogoutBar}>
+        <button
+          className={styles.settingsLogoutButton}
+          type="button"
+          onClick={onLogoutClick}
+        >
+          <LogOut aria-hidden="true" />
+          {t("logoutButton")}
+        </button>
+      </div>
+    </section>
+  );
+}
+
 export default function Home() {
   const t = useTranslations("navigation");
-  const [activeView, setActiveView] = useState<"home" | "profile">("home");
+  const profileT = useTranslations("profile");
+  const [activeView, setActiveView] = useState<
+    "home" | "profile" | "edit-profile" | "settings"
+  >("home");
+  const [profileEditReturnView, setProfileEditReturnView] = useState<
+    "profile" | "settings"
+  >("profile");
   const [selectedGoal, setSelectedGoal] = useState<string | null>(null);
+  const [profile, setProfile] = useState<ProfileData>(demoProfile);
+  const [profileDraft, setProfileDraft] = useState<ProfileData>(demoProfile);
+  const [profilePhoto, setProfilePhoto] = useState(
+    "/image/demo/profile-nara.jpg",
+  );
+  const [draftProfilePhoto, setDraftProfilePhoto] = useState(
+    "/image/demo/profile-nara.jpg",
+  );
+  const [isPhotoActionsOpen, setIsPhotoActionsOpen] = useState(false);
+  const [settingsNotice, setSettingsNotice] = useState<SettingsNotice | null>(
+    null,
+  );
+  const [notificationsEnabled, setNotificationsEnabled] = useState(true);
+  const [photoError, setPhotoError] = useState<string | null>(null);
+  const [isPhotoReading, setIsPhotoReading] = useState(false);
+  const [showDemoSavedNotice, setShowDemoSavedNotice] = useState(false);
+  const photoActionsDialogRef = useRef<HTMLDialogElement>(null);
+  const settingsNoticeDialogRef = useRef<HTMLDialogElement>(null);
+  const photoReaderRef = useRef<FileReader | null>(null);
+
+  useEffect(() => {
+    const dialog = photoActionsDialogRef.current;
+    if (isPhotoActionsOpen && dialog && !dialog.open) {
+      dialog.showModal();
+    }
+
+    return () => {
+      if (dialog?.open) {
+        dialog.close();
+      }
+    };
+  }, [isPhotoActionsOpen]);
+
+  useEffect(() => {
+    const dialog = settingsNoticeDialogRef.current;
+    if (settingsNotice && dialog && !dialog.open) {
+      dialog.showModal();
+    }
+
+    return () => {
+      if (dialog?.open) {
+        dialog.close();
+      }
+    };
+  }, [settingsNotice]);
+
+  useEffect(
+    () => () => {
+      if (photoReaderRef.current?.readyState === FileReader.LOADING) {
+        photoReaderRef.current.abort();
+      }
+    },
+    [],
+  );
+
+  function beginProfileEdit(returnView: "profile" | "settings" = "profile") {
+    setProfileEditReturnView(returnView);
+    setProfileDraft({ ...profile });
+    setDraftProfilePhoto(profilePhoto);
+    setPhotoError(null);
+    setShowDemoSavedNotice(false);
+    setActiveView("edit-profile");
+    photoActionsDialogRef.current?.close();
+  }
+
+  function cancelProfileEdit() {
+    if (photoReaderRef.current?.readyState === FileReader.LOADING) {
+      photoReaderRef.current.abort();
+    }
+    setIsPhotoReading(false);
+    setPhotoError(null);
+    setProfileDraft({ ...profile });
+    setDraftProfilePhoto(profilePhoto);
+    setActiveView(profileEditReturnView);
+  }
+
+  function handleProfileChange(field: EditableProfileField, value: string) {
+    setProfileDraft((current) => ({ ...current, [field]: value }));
+  }
+
+  function handlePhotoFileChange(event: ChangeEvent<HTMLInputElement>) {
+    const input = event.currentTarget;
+    const file = input.files?.[0];
+    input.value = "";
+
+    if (!file) {
+      return;
+    }
+
+    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+      setPhotoError(profileT("imageTypeError"));
+      return;
+    }
+
+    if (file.size > 5 * 1024 * 1024) {
+      setPhotoError(profileT("imageSizeError"));
+      return;
+    }
+
+    setPhotoError(null);
+    setIsPhotoReading(true);
+
+    const reader = new FileReader();
+    photoReaderRef.current = reader;
+    reader.onload = () => {
+      if (typeof reader.result === "string") {
+        setDraftProfilePhoto(reader.result);
+      } else {
+        setPhotoError(profileT("imageReadError"));
+      }
+      setIsPhotoReading(false);
+      if (photoReaderRef.current === reader) {
+        photoReaderRef.current = null;
+      }
+    };
+    reader.onerror = () => {
+      setPhotoError(profileT("imageReadError"));
+      setIsPhotoReading(false);
+      if (photoReaderRef.current === reader) {
+        photoReaderRef.current = null;
+      }
+    };
+    reader.onabort = () => {
+      setIsPhotoReading(false);
+      if (photoReaderRef.current === reader) {
+        photoReaderRef.current = null;
+      }
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function saveProfile(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setProfile({
+      ...profileDraft,
+      fullName: profileDraft.fullName.trim(),
+      username: profileDraft.username.trim(),
+      studyProgram: profileDraft.studyProgram.trim(),
+      bio: profileDraft.bio.trim(),
+    });
+    setProfilePhoto(draftProfilePhoto);
+    setShowDemoSavedNotice(true);
+    setActiveView(profileEditReturnView);
+  }
+
+  function openSettings() {
+    setActiveView("settings");
+    photoActionsDialogRef.current?.close();
+  }
 
   return (
     <main className={styles.appShell}>
@@ -448,10 +973,10 @@ export default function Home() {
             <span>{t("home")}</span>
           </button>
           <button
-            className={`${styles.railButton} ${activeView === "profile" ? styles.railActive : ""}`}
+            className={`${styles.railButton} ${activeView !== "home" ? styles.railActive : ""}`}
             type="button"
             onClick={() => setActiveView("profile")}
-            aria-pressed={activeView === "profile"}
+            aria-pressed={activeView !== "home"}
           >
             <UserRound aria-hidden="true" />
             <span>{t("profile")}</span>
@@ -460,84 +985,238 @@ export default function Home() {
       </aside>
 
       <div className={styles.phoneCanvas}>
-        <div className={styles.statusBar} aria-hidden="true">
-          <span>9:41</span>
-          <span className={styles.statusIcons}>
-            <Signal />
-            <Wifi />
-            <BatteryFull />
-          </span>
-        </div>
-        <header className={styles.topBar}>
-          <Brand />
-          <div className={styles.topActions}>
-            {activeView === "profile" && <LocaleSwitch />}
-            {activeView === "home" ? (
-              <button
-                className={styles.profileShortcut}
-                type="button"
-                onClick={() => setActiveView("profile")}
-                aria-label={t("openProfile")}
-              >
-                <Avatar
-                  name={demoProfile.fullName}
-                  small
-                  photoPosition="7% 60%"
-                />
-                <span className={styles.profileOnlineDot} />
-              </button>
-            ) : (
+        <header
+          className={`${styles.topBar} ${activeView === "profile" ? styles.profileTopBar : ""} ${activeView === "edit-profile" || activeView === "settings" ? styles.editTopBar : ""}`}
+        >
+          {activeView === "edit-profile" || activeView === "settings" ? (
+            <>
               <button
                 className={styles.backButton}
                 type="button"
-                onClick={() => setActiveView("home")}
-                aria-label={t("backToHome")}
+                onClick={
+                  activeView === "settings"
+                    ? () => setActiveView("profile")
+                    : cancelProfileEdit
+                }
+                aria-label={profileT("backToProfile")}
               >
                 <ArrowLeft aria-hidden="true" />
               </button>
-            )}
-          </div>
+              <div className={styles.editHeaderCopy}>
+                <span>
+                  {activeView === "settings"
+                    ? profileT("settingsTitle")
+                    : profileT("editTitle")}
+                </span>
+                <span>{profileT("editEyebrow")}</span>
+              </div>
+              <div className={styles.topActions}>
+                <LocaleSwitch />
+              </div>
+            </>
+          ) : (
+            <>
+              <Brand
+                tagline={
+                  activeView === "profile"
+                    ? profileT("profileLabel")
+                    : undefined
+                }
+              />
+              <div className={styles.topActions}>
+                {activeView === "profile" && <LocaleSwitch />}
+                {activeView === "home" ? (
+                  <button
+                    className={styles.profileShortcut}
+                    type="button"
+                    onClick={() => setActiveView("profile")}
+                    aria-label={t("openProfile")}
+                  >
+                    <Avatar
+                      name={profile.fullName}
+                      small
+                      imageUrl={profilePhoto}
+                    />
+                    <span className={styles.profileOnlineDot} />
+                  </button>
+                ) : (
+                  <button
+                    className={styles.backButton}
+                    type="button"
+                    onClick={() => setActiveView("home")}
+                    aria-label={t("backToHome")}
+                  >
+                    <ArrowLeft aria-hidden="true" />
+                  </button>
+                )}
+              </div>
+            </>
+          )}
         </header>
 
         <div className={styles.content}>
           {activeView === "home" ? (
             <HomeView />
-          ) : (
+          ) : activeView === "profile" ? (
             <ProfileView
+              profile={profile}
+              profilePhoto={profilePhoto}
+              showDemoSavedNotice={showDemoSavedNotice}
+              onPhotoClick={() => setIsPhotoActionsOpen(true)}
               selectedGoal={selectedGoal}
               onSelectGoal={(goalId) =>
                 setSelectedGoal(selectedGoal === goalId ? null : goalId)
               }
             />
+          ) : activeView === "settings" ? (
+            <SettingsView
+              profile={profile}
+              profilePhoto={profilePhoto}
+              notificationsEnabled={notificationsEnabled}
+              onEditProfile={() => beginProfileEdit("settings")}
+              onToggleNotifications={() =>
+                setNotificationsEnabled((enabled) => !enabled)
+              }
+              onPrivacyClick={() => setSettingsNotice("privacy")}
+              onHelpClick={() => setSettingsNotice("help")}
+              onLogoutClick={() => setSettingsNotice("logout")}
+            />
+          ) : (
+            <EditProfileView
+              profile={profileDraft}
+              profilePhoto={draftProfilePhoto}
+              photoError={photoError}
+              isPhotoReading={isPhotoReading}
+              onProfileChange={handleProfileChange}
+              onPhotoFileChange={handlePhotoFileChange}
+              onSubmit={saveProfile}
+            />
           )}
         </div>
 
-        <nav className={styles.bottomNav} aria-label={t("primary")}>
-          <button
-            className={activeView === "home" ? styles.navSelected : ""}
-            type="button"
-            onClick={() => {
-              setActiveView("home");
-              setSelectedGoal(null);
-            }}
-            aria-pressed={activeView === "home"}
-          >
-            <House aria-hidden="true" />
-            <span>{t("home")}</span>
-          </button>
-          <button
-            className={activeView === "profile" ? styles.navSelected : ""}
-            type="button"
-            onClick={() => setActiveView("profile")}
-            aria-pressed={activeView === "profile"}
-          >
-            <UserRound aria-hidden="true" />
-            <span>{t("profile")}</span>
-          </button>
-        </nav>
+        {activeView !== "edit-profile" && activeView !== "settings" && (
+          <nav className={styles.bottomNav} aria-label={t("primary")}>
+            <button
+              className={activeView === "home" ? styles.navSelected : ""}
+              type="button"
+              onClick={() => {
+                setActiveView("home");
+                setSelectedGoal(null);
+              }}
+              aria-pressed={activeView === "home"}
+            >
+              <House aria-hidden="true" />
+              <span>{t("home")}</span>
+            </button>
+            <button
+              className={activeView !== "home" ? styles.navSelected : ""}
+              type="button"
+              onClick={() => setActiveView("profile")}
+              aria-pressed={activeView !== "home"}
+            >
+              <UserRound aria-hidden="true" />
+              <span>{t("profile")}</span>
+            </button>
+          </nav>
+        )}
         <div className={styles.homeIndicator} aria-hidden="true">
           <span />
         </div>
+
+        {isPhotoActionsOpen && (
+          <dialog
+            ref={photoActionsDialogRef}
+            className={styles.profileActionDialog}
+            onClose={() => setIsPhotoActionsOpen(false)}
+            onClick={(event) => {
+              if (event.target === event.currentTarget) {
+                event.currentTarget.close();
+              }
+            }}
+          >
+            <div className={styles.profileActionHeader}>
+              <div>
+                <h2>{profileT("photoMenuTitle")}</h2>
+                <p>{profileT("photoMenuDescription")}</p>
+              </div>
+              <button
+                className={styles.profileActionClose}
+                type="button"
+                onClick={() => photoActionsDialogRef.current?.close()}
+                aria-label={profileT("closePhotoMenu")}
+              >
+                <X aria-hidden="true" />
+              </button>
+            </div>
+            <button
+              className={styles.profileActionButton}
+              type="button"
+              onClick={() => beginProfileEdit("profile")}
+            >
+              <span className={styles.profileActionIcon}>
+                <Pencil aria-hidden="true" />
+              </span>
+              <span className={styles.profileActionCopy}>
+                <strong>{profileT("editAction")}</strong>
+                <span>{profileT("editActionDescription")}</span>
+              </span>
+              <ArrowRight aria-hidden="true" />
+            </button>
+            <button
+              className={styles.profileActionButton}
+              type="button"
+              onClick={openSettings}
+            >
+              <span className={styles.profileActionIcon}>
+                <Settings aria-hidden="true" />
+              </span>
+              <span className={styles.profileActionCopy}>
+                <strong>{profileT("settingsMenuAction")}</strong>
+                <span>{profileT("settingsMenuDescription")}</span>
+              </span>
+              <ArrowRight aria-hidden="true" />
+            </button>
+          </dialog>
+        )}
+
+        {settingsNotice && (
+          <dialog
+            ref={settingsNoticeDialogRef}
+            className={styles.profileActionDialog}
+            onClose={() => setSettingsNotice(null)}
+            onClick={(event) => {
+              if (event.target === event.currentTarget) {
+                event.currentTarget.close();
+              }
+            }}
+          >
+            <div className={styles.profileActionHeader}>
+              <div>
+                <h2>
+                  {profileT(settingsNoticeMessages[settingsNotice].title)}
+                </h2>
+                <p>
+                  {profileT(settingsNoticeMessages[settingsNotice].message)}
+                </p>
+              </div>
+              <button
+                className={styles.profileActionClose}
+                type="button"
+                onClick={() => settingsNoticeDialogRef.current?.close()}
+                aria-label={profileT("closeNotice")}
+              >
+                <X aria-hidden="true" />
+              </button>
+            </div>
+            <button
+              className={styles.profileActionConfirm}
+              type="button"
+              onClick={() => settingsNoticeDialogRef.current?.close()}
+            >
+              {profileT("noticeClose")}
+            </button>
+          </dialog>
+        )}
       </div>
     </main>
   );
