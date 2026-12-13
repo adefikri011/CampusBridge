@@ -11,6 +11,10 @@ import {
   type ProfileInput,
 } from "@/schemas/profile";
 import { tagRowSchema } from "@/schemas/catalog";
+import {
+  goalTranslationInputSchema,
+  goalTranslationResponseSchema,
+} from "@/schemas/translation";
 
 const apiErrorSchema = z.object({
   error: z.object({
@@ -38,8 +42,13 @@ async function requestJson<T extends z.ZodType>(
   path: string,
   schema: T,
   init?: RequestInit,
+  timeoutMs = 15_000,
 ): Promise<z.output<T>> {
   let response: Response;
+  const timeoutSignal = AbortSignal.timeout(timeoutMs);
+  const signal = init?.signal
+    ? AbortSignal.any([init.signal, timeoutSignal])
+    : timeoutSignal;
   try {
     const headers = new Headers(init?.headers);
     if (init?.body && !headers.has("Content-Type")) {
@@ -47,14 +56,19 @@ async function requestJson<T extends z.ZodType>(
     }
     response = await fetch(path, {
       ...init,
+      signal,
       cache: "no-store",
       headers,
     });
   } catch (error) {
     throw new ApiRequestError(
       0,
-      "NETWORK_ERROR",
-      error instanceof Error ? error.message : "The request could not be sent.",
+      timeoutSignal.aborted ? "REQUEST_TIMEOUT" : "NETWORK_ERROR",
+      timeoutSignal.aborted
+        ? "The request took too long. Please try again."
+        : error instanceof Error
+          ? error.message
+          : "The request could not be sent.",
     );
   }
 
@@ -62,6 +76,13 @@ async function requestJson<T extends z.ZodType>(
   try {
     body = await response.json();
   } catch {
+    if (timeoutSignal.aborted) {
+      throw new ApiRequestError(
+        0,
+        "REQUEST_TIMEOUT",
+        "The request took too long. Please try again.",
+      );
+    }
     throw new ApiRequestError(
       response.status,
       "INVALID_RESPONSE",
@@ -138,4 +159,29 @@ export function createGoal(input: GoalInput) {
     method: "POST",
     body: JSON.stringify(parsed.data),
   });
+}
+
+export function getGoalTranslation(
+  input: { goalId: string; targetLanguage: string },
+  signal?: AbortSignal,
+) {
+  const parsed = goalTranslationInputSchema.safeParse(input);
+  if (!parsed.success) {
+    throw new ApiRequestError(
+      400,
+      "VALIDATION_ERROR",
+      "The translation request is invalid.",
+    );
+  }
+
+  return requestJson(
+    "/api/v1/translations",
+    goalTranslationResponseSchema,
+    {
+      method: "POST",
+      body: JSON.stringify(parsed.data),
+      signal,
+    },
+    30_000,
+  );
 }

@@ -177,6 +177,8 @@ Requires authentication and a Goal Card visible to caller.
 
 Server loads source text by `goalId`, validates visibility, checks cache, and calls Gemini only on cache miss. Client cannot submit replacement source text or authorization/moderation output.
 
+The feed requests a translation into the viewer's `primaryLanguage` (not their interface locale) when a visible Goal Card uses a different language. The original title and description remain visible; a failed translation leaves them unchanged and offers retry.
+
 **Response `200`:**
 
 ```json

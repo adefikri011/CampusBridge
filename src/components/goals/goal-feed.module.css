@@ -30,7 +30,11 @@
 .createButton,
 .submitButton,
 .loadMoreButton {
+  display: inline-flex;
   min-height: 40px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
   padding: 0 14px;
   border: 1px solid #b7d77f;
   border-radius: 12px;
@@ -103,6 +107,72 @@
   color: #e7eee4;
   font-size: 12px;
   font-weight: 650;
+}
+
+.inlineStatus,
+.translationStatus {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  color: #bac6bb;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.spinner {
+  width: 15px;
+  height: 15px;
+  flex: 0 0 15px;
+  border: 2px solid #53634f;
+  border-top-color: #d8f39a;
+  border-radius: 50%;
+  animation: goalSpinner 700ms linear infinite;
+}
+
+.skeletonList {
+  display: grid;
+  gap: 11px;
+}
+
+.skeletonCard {
+  display: grid;
+  gap: 11px;
+  min-height: 148px;
+  padding: 16px;
+  border: 1px solid #29382e;
+  border-radius: 16px;
+  background: #151f18;
+}
+
+.skeletonLine,
+.skeletonLineMedium,
+.skeletonLineShort,
+.skeletonLineTitle {
+  display: block;
+  height: 10px;
+  border-radius: 8px;
+  background: linear-gradient(90deg, #26342a 25%, #344339 50%, #26342a 75%);
+  background-size: 200% 100%;
+  animation: goalShimmer 1.4s ease-in-out infinite;
+}
+
+.skeletonLineShort {
+  width: 24%;
+  height: 8px;
+}
+
+.skeletonLineTitle {
+  width: 66%;
+  height: 17px;
+}
+
+.skeletonLine {
+  width: 100%;
+}
+
+.skeletonLineMedium {
+  width: 72%;
 }
 
 .tagList,
@@ -213,6 +283,51 @@
   white-space: pre-wrap;
 }
 
+.originalLabel,
+.translationLabel {
+  color: #aebba9;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.translation {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid #43583d;
+  border-radius: 12px;
+  background: #19271c;
+}
+
+.translation h4 {
+  margin: 0;
+  color: #f1f5ee;
+  font-size: 15px;
+  line-height: 1.4;
+}
+
+.translationStatus {
+  flex-wrap: wrap;
+}
+
+.translationStatus button {
+  min-height: 32px;
+  padding: 0 10px;
+  border: 1px solid #718363;
+  border-radius: 9px;
+  background: #17231b;
+  color: #eaf2e4;
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.translationStatus button:focus-visible {
+  outline: 2px solid #d8f39a;
+  outline-offset: 3px;
+}
+
 .tags li {
   padding: 5px 8px;
   background: #1b2a20;
@@ -227,6 +342,28 @@
   justify-self: center;
   background: transparent;
   color: #d8f39a;
+}
+
+@keyframes goalSpinner {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes goalShimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spinner,
+  .skeletonLine,
+  .skeletonLineMedium,
+  .skeletonLineShort,
+  .skeletonLineTitle {
+    animation: none;
+  }
 }
 
 @media (max-width: 560px) {

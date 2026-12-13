@@ -1385,21 +1385,49 @@
   line-height: 1.45;
 }
 
+.appStateCanvas {
+  display: grid;
+  grid-column: 1 / -1;
+  min-height: 100svh;
+  place-items: center;
+  padding: 24px;
+}
+
 .loadState {
-  width: min(520px, calc(100% - 32px));
-  margin: auto;
-  padding: 22px;
+  display: grid;
+  width: min(420px, 100%);
+  justify-items: center;
+  gap: 14px;
+  margin: 0;
+  padding: 28px 24px;
   border: 1px solid #34463a;
-  border-radius: 16px;
-  background: #111a14;
+  border-radius: 20px;
+  background: #111a14e8;
   color: #d5e0d1;
   font-size: 14px;
   line-height: 1.5;
   text-align: center;
+  box-shadow: 0 16px 48px #00000024;
+  backdrop-filter: blur(12px);
 }
 
 .loadState p {
   margin: 0;
+}
+
+.loadSpinner {
+  width: 26px;
+  height: 26px;
+  border: 3px solid #34463a;
+  border-top-color: var(--lime);
+  border-radius: 50%;
+  animation: loadSpin 750ms linear infinite;
+}
+
+@keyframes loadSpin {
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 .loadRetry {
@@ -3344,6 +3372,10 @@ button.settingsRow {
 @media (prefers-reduced-motion: reduce) {
   .appShell button {
     transition-duration: 0.01ms;
+  }
+
+  .loadSpinner {
+    animation: none;
   }
 
   .appShell button:not(:disabled):hover,

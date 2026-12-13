@@ -121,6 +121,7 @@
     "university": "Same university",
     "tagsLabel": "Interests (up to 8)",
     "tagsUnavailable": "Interests could not be loaded. You can still create a Goal Card without them.",
+    "loadingTags": "Loading interests...",
     "submit": "Publish Goal Card",
     "creating": "Publishing...",
     "createError": "Your Goal Card could not be published. Check your connection and try again.",
@@ -130,7 +131,13 @@
     "empty": "No Goal Cards yet. Create one to start connecting with students.",
     "loadMore": "Load more",
     "loadingMore": "Loading...",
-    "loadMoreError": "More Goal Cards could not be loaded. Try again."
+    "loadMoreError": "More Goal Cards could not be loaded. Try again.",
+    "originalIn": "Original · {language}",
+    "translating": "Translating to {language}...",
+    "translatedTo": "Translated to {language}",
+    "translationUnavailable": "Translation is unavailable. The original is still shown.",
+    "translationRateLimited": "Translation is temporarily busy. The original is still shown.",
+    "retryTranslation": "Retry translation"
   },
   "profile": {
     "profileLabel": "STUDENT PROFILE",

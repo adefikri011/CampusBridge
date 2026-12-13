@@ -121,6 +121,7 @@
     "university": "Satu universitas",
     "tagsLabel": "Minat (maksimal 8)",
     "tagsUnavailable": "Minat belum dapat dimuat. Kamu tetap bisa membuat Goal Card tanpa minat.",
+    "loadingTags": "Memuat minat...",
     "submit": "Publikasikan Goal Card",
     "creating": "Memublikasikan...",
     "createError": "Goal Card belum dapat dipublikasikan. Periksa koneksi lalu coba lagi.",
@@ -130,7 +131,13 @@
     "empty": "Belum ada Goal Card. Buat satu untuk mulai terhubung dengan mahasiswa lain.",
     "loadMore": "Muat lainnya",
     "loadingMore": "Memuat...",
-    "loadMoreError": "Goal Card lainnya belum dapat dimuat. Coba lagi."
+    "loadMoreError": "Goal Card lainnya belum dapat dimuat. Coba lagi.",
+    "originalIn": "Asli · {language}",
+    "translating": "Menerjemahkan ke {language}...",
+    "translatedTo": "Diterjemahkan ke {language}",
+    "translationUnavailable": "Terjemahan belum tersedia. Teks asli tetap ditampilkan.",
+    "translationRateLimited": "Layanan terjemahan sedang sibuk. Teks asli tetap ditampilkan.",
+    "retryTranslation": "Coba terjemahkan lagi"
   },
   "profile": {
     "profileLabel": "PROFIL MAHASISWA",

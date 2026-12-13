@@ -1779,8 +1779,17 @@ export default function Home() {
         return;
       }
 
+      let timedOut = false;
+      const timeoutId = window.setTimeout(() => {
+        if (!active) return;
+        timedOut = true;
+        console.error("Loading the signed-in profile timed out.");
+        setProfileLoadState("error");
+      }, 15_000);
+
       try {
         const { data, error } = await supabase.auth.getUser();
+        if (!active || timedOut) return;
         if (error?.name === "AuthSessionMissingError" || (!error && !data.user)) {
           router.replace("/login");
           return;
@@ -1792,6 +1801,7 @@ export default function Home() {
         }
 
         const result = await getMyProfile();
+        if (!active || timedOut) return;
         if (!result.profile.onboardingCompletedAt) {
           router.replace("/onboarding");
           return;
@@ -1817,6 +1827,8 @@ export default function Home() {
         }
         console.error("Could not load the signed-in profile", error);
         setProfileLoadState("error");
+      } finally {
+        window.clearTimeout(timeoutId);
       }
     }
 
@@ -1863,11 +1875,12 @@ export default function Home() {
 
   if (profileLoadState === "loading") {
     return (
-      <main className={styles.appShell}>
-        <div className={styles.appCanvas}>
-          <p className={styles.loadState} role="status">
-            {profileT("profileLoading")}
-          </p>
+      <main className={styles.appShell} aria-busy="true">
+        <div className={`${styles.appCanvas} ${styles.appStateCanvas}`}>
+          <div className={styles.loadState} role="status">
+            <span className={styles.loadSpinner} aria-hidden="true" />
+            <p>{profileT("profileLoading")}</p>
+          </div>
         </div>
       </main>
     );
@@ -1876,7 +1889,7 @@ export default function Home() {
   if (profileLoadState === "error" || !profile) {
     return (
       <main className={styles.appShell}>
-        <div className={styles.appCanvas}>
+        <div className={`${styles.appCanvas} ${styles.appStateCanvas}`}>
           <div className={styles.loadState} role="alert">
             <p>{profileT("profileLoadError")}</p>
             <button

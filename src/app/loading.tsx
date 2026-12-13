@@ -59,7 +59,7 @@ export default function Loading() {
         </nav>
       </aside>
 
-      <div className={`${styles.phoneCanvas} ${styles.homeSkeleton}`}>
+      <div className={`${styles.appCanvas} ${styles.homeSkeleton}`}>
         <header className={styles.topBar}>
           <div className={styles.brand}>
             <span className={styles.brandMark}>
@@ -205,7 +205,6 @@ export default function Loading() {
           <span>{navigationT("profile")}</span>
         </button>
       </nav>
-      <span className={styles.homeIndicator} aria-hidden="true" />
     </main>
   );
 }
