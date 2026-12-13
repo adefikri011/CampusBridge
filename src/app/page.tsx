@@ -13,6 +13,7 @@ import {
   ArrowLeft,
   ArrowRight,
   Bell,
+  CalendarDays,
   Check,
   CircleHelp,
   House,
@@ -32,6 +33,7 @@ import {
   UserRound,
   X,
 } from "lucide-react";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { useInterfaceLocale } from "@/components/locale-provider";
 import styles from "./page.module.css";
 
@@ -160,6 +162,29 @@ const demoProfile: ProfileData = {
   otherLanguages: ["English"],
   interests: ["Desain", "Fotografi", "Ekraf"],
 };
+
+const profileInterestGroups = [
+  {
+    id: "creative",
+    label: "interestCategoryCreative",
+    interests: ["Desain", "Fotografi", "Ilustrasi", "Zine", "Ekraf", "Film", "Musik"],
+  },
+  {
+    id: "language-culture",
+    label: "interestCategoryLanguageCulture",
+    interests: ["Bahasa", "Budaya", "Travel", "Sejarah"],
+  },
+  {
+    id: "learning",
+    label: "interestCategoryLearning",
+    interests: ["Buku", "Menulis", "Teknologi", "Sains", "Bisnis"],
+  },
+  {
+    id: "lifestyle",
+    label: "interestCategoryLifestyle",
+    interests: ["Olahraga", "Kuliner", "Kopi", "Volunteer", "Gaming"],
+  },
+] as const;
 
 const demoCommunity = demoStudents;
 
@@ -356,6 +381,129 @@ function LocaleSwitch() {
   );
 }
 
+type CommunityActivityType = DemoCommunityPost["activityType"] | "community";
+
+const activityTypeLabels = {
+  creative: "activityCreative",
+  market: "activityMarket",
+  outdoor: "activityOutdoor",
+  language: "activityLanguage",
+  community: "activityCommunity",
+} as const satisfies Record<
+  CommunityActivityType,
+  | "activityCreative"
+  | "activityMarket"
+  | "activityOutdoor"
+  | "activityLanguage"
+  | "activityCommunity"
+>;
+
+function CommunityActivityCard({
+  activityAt,
+  activityType,
+  authorContext,
+  authorImageUrl,
+  authorName,
+  authorPhotoPosition,
+  content,
+  imageUrl,
+  location,
+  onSelectAuthor,
+  title,
+}: {
+  activityAt: string | null;
+  activityType: CommunityActivityType;
+  authorContext: string;
+  authorImageUrl?: string;
+  authorName: string;
+  authorPhotoPosition?: string;
+  content: string;
+  imageUrl: string;
+  location: string | null;
+  onSelectAuthor?: () => void;
+  title: string;
+}) {
+  const postT = useTranslations("post");
+  const homeT = useTranslations("home");
+  const { locale } = useInterfaceLocale();
+  const formattedActivityAt = activityAt
+    ? new Intl.DateTimeFormat(locale, {
+        timeZone: "Asia/Jakarta",
+        weekday: "short",
+        month: "short",
+        day: "numeric",
+        hour: "2-digit",
+        minute: "2-digit",
+      }).format(new Date(activityAt))
+    : null;
+  const authorContent = (
+    <>
+      <Avatar
+        name={authorName}
+        small
+        photoPosition={authorPhotoPosition}
+        imageUrl={authorImageUrl}
+      />
+      <span>
+        <strong>{authorName}</strong>
+        <span>{authorContext}</span>
+      </span>
+    </>
+  );
+
+  return (
+    <article className={styles.communityPostCard}>
+      <Image
+        className={styles.communityPostCover}
+        src={imageUrl}
+        alt=""
+        fill
+        sizes="(max-width: 700px) 74vw, 286px"
+        unoptimized
+      />
+      <span className={styles.communityPostShade} aria-hidden="true" />
+      <div className={styles.communityPostCardContent}>
+        <header className={styles.communityPostHeader}>
+          {onSelectAuthor ? (
+            <button
+              className={styles.communityPostAuthor}
+              type="button"
+              onClick={onSelectAuthor}
+              aria-label={homeT("openStudentProfile", { name: authorName })}
+            >
+              {authorContent}
+            </button>
+          ) : (
+            <div className={styles.communityPostAuthor}>{authorContent}</div>
+          )}
+          <span className={styles.communityPostType}>
+            {postT(activityTypeLabels[activityType])}
+          </span>
+        </header>
+        <div className={styles.communityPostCopy}>
+          <span>{postT("campusInvite")}</span>
+          <h3>{title}</h3>
+          <p>{content}</p>
+        </div>
+        <div className={styles.communityPostDetails}>
+          {formattedActivityAt && activityAt && (
+            <span>
+              <CalendarDays aria-hidden="true" />
+              <time dateTime={activityAt}>{formattedActivityAt}</time>
+            </span>
+          )}
+          {location && (
+            <span>
+              <MapPin aria-hidden="true" />
+              {location}
+            </span>
+          )}
+        </div>
+      </div>
+    </article>
+  );
+}
+
 function CommunityPostCard({
   post,
   onSelectStudent,
@@ -363,65 +511,25 @@ function CommunityPostCard({
   post: DemoCommunityPost;
   onSelectStudent: (member: CommunityMember) => void;
 }) {
-  const postT = useTranslations("post");
-  const homeT = useTranslations("home");
-  const { locale } = useInterfaceLocale();
   const author = demoCommunity.find((member) => member.id === post.authorId);
 
   if (!author) {
     throw new Error(`Demo post author not found for ${post.id}`);
   }
 
-  const formattedDate = new Intl.DateTimeFormat(locale, {
-    month: "short",
-    day: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  }).format(new Date(post.createdAt));
-
   return (
-    <article className={styles.demoPostCard}>
-      <header className={styles.demoPostHeader}>
-        <button
-          className={styles.communityPostAuthor}
-          type="button"
-          onClick={() => onSelectStudent(author)}
-          aria-label={homeT("openStudentProfile", { name: author.name })}
-        >
-          <Avatar
-            name={author.name}
-            small
-            photoPosition={author.photoPosition}
-          />
-          <span>
-            <strong>{author.fullName}</strong>
-            <span>{author.username} · {author.studyProgram}</span>
-          </span>
-        </button>
-        <time className={styles.demoPostTime} dateTime={post.createdAt}>
-          {formattedDate}
-        </time>
-        <span className={styles.demoPostBadge}>{postT("demoBadge")}</span>
-      </header>
-      <p className={styles.demoPostContent}>{post.content}</p>
-      {post.imageUrl && (
-        <span className={styles.demoPostPhoto}>
-          <Image
-            src={post.imageUrl}
-            alt={postT("attachedPhoto")}
-            fill
-            sizes="(max-width: 700px) 100vw, 780px"
-            unoptimized
-          />
-        </span>
-      )}
-      {post.location && (
-        <span className={styles.demoPostLocation}>
-          <MapPin aria-hidden="true" />
-          {post.location}
-        </span>
-      )}
-    </article>
+    <CommunityActivityCard
+      activityAt={post.activityAt}
+      activityType={post.activityType}
+      authorContext={`${author.username} · ${author.studyProgram}`}
+      authorName={author.fullName}
+      authorPhotoPosition={author.photoPosition}
+      content={post.content}
+      imageUrl={post.imageUrl}
+      location={post.location}
+      onSelectAuthor={() => onSelectStudent(author)}
+      title={post.title}
+    />
   );
 }
 
@@ -479,57 +587,57 @@ function HomeView({
         </div>
       </section>
 
-      {localPost && (
-        <article className={styles.demoPostCard}>
-          <div className={styles.demoPostHeader}>
-            <Avatar
-              name={localPost.authorName}
-              small
-              imageUrl={localPost.authorPhoto}
-            />
-            <div>
-              <strong>{localPost.authorName}</strong>
-              <span>{postT("campusCommunity")}</span>
-            </div>
-            <span className={styles.demoPostBadge}>{postT("demoBadge")}</span>
-          </div>
-          <p className={styles.demoPostContent}>{localPost.content}</p>
-          {localPost.photo && (
-            <span className={styles.demoPostPhoto}>
-              <Image
-                src={localPost.photo}
-                alt={postT("attachedPhoto")}
-                fill
-                sizes="(max-width: 700px) 100vw, 780px"
-                unoptimized
-              />
-            </span>
-          )}
-          {localPost.location && (
-            <span className={styles.demoPostLocation}>
-              <MapPin aria-hidden="true" />
-              {localPost.location}
-            </span>
-          )}
-          <p className={styles.demoPostNotice}>{postT("demoPublishedNotice")}</p>
-        </article>
-      )}
-
       <section className={styles.communityFeed}>
         <div className={styles.sectionHeading}>
-          <h2>{postT("communityFeedTitle")}</h2>
-          <span className={styles.counter}>{postT("demoBadge")}</span>
+          <h2>{postT("activityFeedTitle")}</h2>
+          <span className={`${styles.counter} ${styles.communityFeedSwipeHint}`}>
+            <ArrowRight aria-hidden="true" />
+            {postT("swipeHint")}
+          </span>
         </div>
         <p className={styles.communityFeedNotice}>
           {postT("communityFeedNotice")}
         </p>
-        {demoCommunityPosts.map((post) => (
-          <CommunityPostCard
-            key={post.id}
-            post={post}
-            onSelectStudent={onSelectStudent}
-          />
-        ))}
+        <div
+          className={styles.communityFeedTrack}
+          role="list"
+          aria-label={postT("scrollableActivityFeed")}
+          tabIndex={0}
+        >
+          {localPost && (
+            <div
+              className={styles.communityFeedSlide}
+              key={localPost.id}
+              role="listitem"
+            >
+              <CommunityActivityCard
+                activityAt={null}
+                activityType="community"
+                authorContext={postT("campusCommunity")}
+                authorImageUrl={localPost.authorPhoto}
+                authorName={localPost.authorName}
+                content={localPost.content}
+                imageUrl={
+                  localPost.photo ?? "/image/demo/campus-friends.jpg"
+                }
+                location={localPost.location}
+                title={postT("yourPostTitle")}
+              />
+            </div>
+          )}
+          {demoCommunityPosts.map((post) => (
+            <div
+              className={styles.communityFeedSlide}
+              key={post.id}
+              role="listitem"
+            >
+              <CommunityPostCard
+                post={post}
+                onSelectStudent={onSelectStudent}
+              />
+            </div>
+          ))}
+        </div>
       </section>
 
       <section className={styles.sectionBlock}>
@@ -755,6 +863,95 @@ function ChatListView({
               </button>
             );
           })
+        ) : (
+          <p className={styles.chatEmptyState}>{t("noResults")}</p>
+        )}
+      </div>
+    </section>
+  );
+}
+
+function SearchStudentsView({
+  members,
+  onSelectMember,
+}: {
+  members: CommunityMember[];
+  onSelectMember: (member: CommunityMember) => void;
+}) {
+  const t = useTranslations("search");
+  const { locale } = useInterfaceLocale();
+  const [query, setQuery] = useState("");
+  const normalizedQuery = query.trim().toLocaleLowerCase(locale);
+  const filteredMembers = members.filter((member) =>
+    [
+      member.name,
+      member.fullName,
+      member.username,
+      member.studyProgram,
+      member.university,
+      member.country,
+      member.primaryLanguage,
+      ...member.otherLanguages,
+      ...member.interests,
+    ].some((value) => value.toLocaleLowerCase(locale).includes(normalizedQuery)),
+  );
+
+  return (
+    <section
+      className={styles.chatListView}
+      aria-labelledby="student-search-title"
+    >
+      <div className={styles.chatIntro}>
+        <span className={styles.eyebrow}>{t("eyebrow")}</span>
+        <h1 id="student-search-title">{t("title")}</h1>
+      </div>
+      <label className={styles.chatSearch}>
+        <Search aria-hidden="true" />
+        <span className={styles.visuallyHidden}>{t("searchLabel")}</span>
+        <input
+          type="search"
+          value={query}
+          onChange={(event) => setQuery(event.currentTarget.value)}
+          placeholder={t("searchPlaceholder")}
+        />
+      </label>
+      <p className={styles.chatDemoNotice}>{t("demoNotice")}</p>
+      <p className={styles.searchResultCount}>
+        {t("resultsCount", { count: filteredMembers.length })}
+      </p>
+      <div className={styles.chatContactList}>
+        {filteredMembers.length ? (
+          filteredMembers.map((member) => (
+            <button
+              className={`${styles.chatContact} ${styles.searchStudent}`}
+              key={member.id}
+              type="button"
+              onClick={() => onSelectMember(member)}
+              aria-label={t("openProfile", { name: member.name })}
+            >
+              <span
+                className={styles.chatContactAvatar}
+                role="img"
+                aria-label={member.name}
+                style={{
+                  backgroundImage: "url('/image/demo/campus-friends.jpg')",
+                  backgroundPosition: member.photoPosition,
+                }}
+              />
+              <span className={styles.chatContactCopy}>
+                <strong>{member.fullName}</strong>
+                <span>
+                  {member.username} <span aria-hidden="true">·</span>{" "}
+                  {member.studyProgram}
+                </span>
+                <span>{member.university}</span>
+              </span>
+              <ArrowRight
+                className={styles.searchResultArrow}
+                aria-hidden="true"
+              />
+            </button>
+          ))
         ) : (
           <p className={styles.chatEmptyState}>{t("noResults")}</p>
         )}
@@ -1104,16 +1301,36 @@ function ProfileView({
             <span>{t("languagesLabel")}</span>
           </div>
         </div>
-        <div className={styles.interestSection}>
-          <span className={styles.eyebrow}>{t("interestsLabel")}</span>
-          <div className={styles.tagRow}>
-            {profile.interests.map((interest) => (
-              <span className={styles.tag} key={interest}>
-                {interest}
-              </span>
-            ))}
+        <section className={styles.profileInterests}>
+          <div className={styles.profileInterestHeading}>
+            <div>
+              <h2 className={styles.eyebrow}>{t("interestsLabel")}</h2>
+              <p>{t("interestsSummary")}</p>
+            </div>
+            <span
+              className={styles.profileInterestCount}
+              aria-label={t("selectedInterestsCount", {
+                count: profile.interests.length,
+              })}
+            >
+              {profile.interests.length}
+            </span>
           </div>
-        </div>
+          {profile.interests.length ? (
+            <div className={styles.profileInterestTags}>
+              {profile.interests.map((interest) => (
+                <span className={styles.profileInterestTag} key={interest}>
+                  <Sparkles aria-hidden="true" />
+                  {interest}
+                </span>
+              ))}
+            </div>
+          ) : (
+            <p className={styles.profileInterestEmpty}>
+              {t("noSelectedInterests")}
+            </p>
+          )}
+        </section>
       </section>
 
       <section className={styles.activityBlock}>
@@ -1137,6 +1354,7 @@ function EditProfileView({
   photoError,
   isPhotoReading,
   onProfileChange,
+  onInterestsChange,
   onPhotoFileChange,
   onSubmit,
 }: {
@@ -1145,11 +1363,20 @@ function EditProfileView({
   photoError: string | null;
   isPhotoReading: boolean;
   onProfileChange: (field: EditableProfileField, value: string) => void;
+  onInterestsChange: (interests: string[]) => void;
   onPhotoFileChange: (event: ChangeEvent<HTMLInputElement>) => void;
   onSubmit: (event: FormEvent<HTMLFormElement>) => void;
 }) {
   const t = useTranslations("profile");
   const photoInputRef = useRef<HTMLInputElement>(null);
+
+  function toggleInterest(interest: string) {
+    onInterestsChange(
+      profile.interests.includes(interest)
+        ? profile.interests.filter((selected) => selected !== interest)
+        : [...profile.interests, interest],
+    );
+  }
 
   return (
     <section className={styles.editProfileView} aria-labelledby="edit-profile-title">
@@ -1257,6 +1484,69 @@ function EditProfileView({
             }
           />
         </label>
+
+        <fieldset className={styles.interestPicker}>
+          <legend>
+            <span>{t("interestsLabel")}</span>
+            <span className={styles.interestPickerCount}>
+              {t("selectedInterestsCount", {
+                count: profile.interests.length,
+              })}
+            </span>
+          </legend>
+          <p className={styles.interestPickerDescription}>
+            {t("interestPickerDescription")}
+          </p>
+          <div className={styles.selectedInterestList}>
+            {profile.interests.length ? (
+              profile.interests.map((interest) => (
+                <button
+                  className={styles.selectedInterestChip}
+                  key={interest}
+                  type="button"
+                  onClick={() => toggleInterest(interest)}
+                  aria-label={t("removeInterest", { interest })}
+                >
+                  {interest}
+                  <X aria-hidden="true" />
+                </button>
+              ))
+            ) : (
+              <span className={styles.interestSelectionEmpty}>
+                {t("noSelectedInterests")}
+              </span>
+            )}
+          </div>
+          <div className={styles.interestCategories}>
+            {profileInterestGroups.map((group) => (
+              <section className={styles.interestCategory} key={group.id}>
+                <h3 className={styles.eyebrow}>{t(group.label)}</h3>
+                <div className={styles.interestOptionList}>
+                  {group.interests.map((interest) => {
+                    const isSelected = profile.interests.includes(interest);
+
+                    return (
+                      <button
+                        className={`${styles.interestOption} ${isSelected ? styles.interestOptionSelected : ""}`}
+                        key={interest}
+                        type="button"
+                        onClick={() => toggleInterest(interest)}
+                        aria-pressed={isSelected}
+                      >
+                        {isSelected ? (
+                          <Check aria-hidden="true" />
+                        ) : (
+                          <Plus aria-hidden="true" />
+                        )}
+                        {interest}
+                      </button>
+                    );
+                  })}
+                </div>
+              </section>
+            ))}
+          </div>
+        </fieldset>
 
         <p className={styles.demoModeNotice}>{t("demoOnlyNotice")}</p>
 
@@ -1419,20 +1709,23 @@ export default function Home() {
   const t = useTranslations("navigation");
   const profileT = useTranslations("profile");
   const chatT = useTranslations("chat");
+  const searchT = useTranslations("search");
   const postT = useTranslations("post");
   const { locale } = useInterfaceLocale();
+  const prefersReducedMotion = useReducedMotion();
   const [activeView, setActiveView] = useState<
     | "home"
     | "profile"
     | "edit-profile"
     | "settings"
     | "student-profile"
+    | "search"
     | "chats"
     | "chat-room"
     | "create-post"
   >("home");
   const [studentProfileReturnView, setStudentProfileReturnView] = useState<
-    "home" | "chat-room"
+    "home" | "search" | "chat-room"
   >("home");
   const [profileEditReturnView, setProfileEditReturnView] = useState<
     "profile" | "settings"
@@ -1527,6 +1820,10 @@ export default function Home() {
     setProfileDraft((current) => ({ ...current, [field]: value }));
   }
 
+  function handleInterestsChange(interests: string[]) {
+    setProfileDraft((current) => ({ ...current, interests }));
+  }
+
   function handlePhotoFileChange(event: ChangeEvent<HTMLInputElement>) {
     const input = event.currentTarget;
     const file = input.files?.[0];
@@ -1597,14 +1894,17 @@ export default function Home() {
     photoActionsDialogRef.current?.close();
   }
 
-  function openCommunityProfile(member: CommunityMember) {
+  function openCommunityProfile(
+    member: CommunityMember,
+    returnView: "home" | "search" = "home",
+  ) {
     if (member.id === profile.id) {
       setActiveView("profile");
       return;
     }
 
     setSelectedCommunityMember(member);
-    setStudentProfileReturnView("home");
+    setStudentProfileReturnView(returnView);
     setActiveView("student-profile");
   }
 
@@ -1664,13 +1964,13 @@ export default function Home() {
             <span>{t("home")}</span>
           </button>
           <button
-            className={`${styles.railButton} ${activeView === "chats" || activeView === "chat-room" ? styles.railActive : ""}`}
+            className={`${styles.railButton} ${activeView === "search" ? styles.railActive : ""}`}
             type="button"
-            onClick={() => setActiveView("chats")}
-            aria-pressed={activeView === "chats" || activeView === "chat-room"}
+            onClick={() => setActiveView("search")}
+            aria-pressed={activeView === "search"}
           >
-            <MessageCircle aria-hidden="true" />
-            <span>{chatT("title")}</span>
+            <Search aria-hidden="true" />
+            <span>{t("search")}</span>
           </button>
           <button
             className={`${styles.railButton} ${activeView === "create-post" ? styles.railActive : ""}`}
@@ -1680,6 +1980,15 @@ export default function Home() {
           >
             <Plus aria-hidden="true" />
             <span>{postT("navTitle")}</span>
+          </button>
+          <button
+            className={`${styles.railButton} ${activeView === "chats" || activeView === "chat-room" ? styles.railActive : ""}`}
+            type="button"
+            onClick={() => setActiveView("chats")}
+            aria-pressed={activeView === "chats" || activeView === "chat-room"}
+          >
+            <MessageCircle aria-hidden="true" />
+            <span>{chatT("title")}</span>
           </button>
           <button
             className={`${styles.railButton} ${["profile", "edit-profile", "settings", "student-profile"].includes(activeView) ? styles.railActive : ""}`}
@@ -1759,7 +2068,9 @@ export default function Home() {
                     : activeView === "student-profile"
                       ? studentProfileReturnView === "chat-room"
                         ? chatT("backToChats")
-                        : t("backToHome")
+                        : studentProfileReturnView === "search"
+                          ? searchT("backToSearch")
+                          : t("backToHome")
                       : profileT("backToProfile")
                 }
               >
@@ -1795,11 +2106,15 @@ export default function Home() {
                     ? profileT("profileLabel")
                     : activeView === "chats"
                       ? chatT("subtitle")
-                    : undefined
+                      : activeView === "search"
+                        ? searchT("eyebrow")
+                        : undefined
                 }
               />
               <div className={styles.topActions}>
-                {(activeView === "profile" || activeView === "chats") && (
+                {(activeView === "profile" ||
+                  activeView === "chats" ||
+                  activeView === "search") && (
                   <LocaleSwitch />
                 )}
                 {activeView === "home" ? (
@@ -1831,84 +2146,108 @@ export default function Home() {
           )}
         </header>
 
-        <div className={styles.content}>
-          {activeView === "home" ? (
-            <HomeView
-              onSelectStudent={openCommunityProfile}
-              localPost={localPost}
-            />
-          ) : activeView === "create-post" ? (
-            <CreatePostView
-              profile={profile}
-              profilePhoto={profilePhoto}
-              onPublish={publishPost}
-            />
-          ) : activeView === "chats" ? (
-            <ChatListView
-              members={demoCommunity.filter((member) => member.id !== profile.id)}
-              conversations={chatConversations}
-              onSelectMember={openChat}
-            />
-          ) : activeView === "chat-room" ? (
-            selectedChatMember ? (
-              <ChatRoomView
-                member={selectedChatMember}
-                messages={chatConversations[selectedChatMember.id] ?? []}
-                draft={chatDraft}
-                onDraftChange={setChatDraft}
-                onSubmit={sendChatMessage}
+        <AnimatePresence mode="wait" initial={false}>
+          <motion.div
+            key={activeView}
+            className={styles.content}
+            initial={
+              prefersReducedMotion ? false : { opacity: 0, x: 16, scale: 0.99 }
+            }
+            animate={{ opacity: 1, x: 0, scale: 1 }}
+            exit={
+              prefersReducedMotion
+                ? { opacity: 1, x: 0 }
+                : { opacity: 0, x: -12, scale: 0.99 }
+            }
+            transition={{
+              duration: prefersReducedMotion ? 0 : 0.22,
+              ease: [0.22, 1, 0.36, 1],
+            }}
+          >
+            {activeView === "home" ? (
+              <HomeView
+                onSelectStudent={openCommunityProfile}
+                localPost={localPost}
+              />
+            ) : activeView === "search" ? (
+              <SearchStudentsView
+                members={demoCommunity.filter((member) => member.id !== profile.id)}
+                onSelectMember={(member) => openCommunityProfile(member, "search")}
+              />
+            ) : activeView === "create-post" ? (
+              <CreatePostView
+                profile={profile}
+                profilePhoto={profilePhoto}
+                onPublish={publishPost}
+              />
+            ) : activeView === "chats" ? (
+              <ChatListView
+                members={demoCommunity.filter((member) => member.id !== profile.id)}
+                conversations={chatConversations}
+                onSelectMember={openChat}
+              />
+            ) : activeView === "chat-room" ? (
+              selectedChatMember ? (
+                <ChatRoomView
+                  member={selectedChatMember}
+                  messages={chatConversations[selectedChatMember.id] ?? []}
+                  draft={chatDraft}
+                  onDraftChange={setChatDraft}
+                  onSubmit={sendChatMessage}
+                />
+              ) : (
+                <p role="alert">{chatT("conversationUnavailable")}</p>
+              )
+            ) : activeView === "profile" ? (
+              <ProfileView
+                profile={profile}
+                profilePhoto={profilePhoto}
+                showDemoSavedNotice={showDemoSavedNotice}
+                onPhotoClick={() => setIsPhotoActionsOpen(true)}
+                selectedGoal={selectedGoal}
+                onSelectGoal={(goalId) =>
+                  setSelectedGoal(selectedGoal === goalId ? null : goalId)
+                }
+              />
+            ) : activeView === "student-profile" ? (
+              selectedCommunityMember ? (
+                <StudentProfileView
+                  member={selectedCommunityMember}
+                  posts={demoCommunityPosts.filter(
+                    (post) => post.authorId === selectedCommunityMember.id,
+                  )}
+                  onChat={() => openChat(selectedCommunityMember)}
+                />
+              ) : (
+                <p role="alert">{profileT("studentProfileUnavailable")}</p>
+              )
+            ) : activeView === "settings" ? (
+              <SettingsView
+                profile={profile}
+                profilePhoto={profilePhoto}
+                notificationsEnabled={notificationsEnabled}
+                onEditProfile={() => beginProfileEdit("settings")}
+                onToggleNotifications={() =>
+                  setNotificationsEnabled((enabled) => !enabled)
+                }
+                onPrivacyClick={() => setSettingsNotice("privacy")}
+                onHelpClick={() => setSettingsNotice("help")}
+                onLogoutClick={() => setSettingsNotice("logout")}
               />
             ) : (
-              <p role="alert">{chatT("conversationUnavailable")}</p>
-            )
-          ) : activeView === "profile" ? (
-            <ProfileView
-              profile={profile}
-              profilePhoto={profilePhoto}
-              showDemoSavedNotice={showDemoSavedNotice}
-              onPhotoClick={() => setIsPhotoActionsOpen(true)}
-              selectedGoal={selectedGoal}
-              onSelectGoal={(goalId) =>
-                setSelectedGoal(selectedGoal === goalId ? null : goalId)
-              }
-            />
-          ) : activeView === "student-profile" ? (
-            selectedCommunityMember ? (
-              <StudentProfileView
-                member={selectedCommunityMember}
-                posts={demoCommunityPosts.filter(
-                  (post) => post.authorId === selectedCommunityMember.id,
-                )}
-                onChat={() => openChat(selectedCommunityMember)}
+              <EditProfileView
+                profile={profileDraft}
+                profilePhoto={draftProfilePhoto}
+                photoError={photoError}
+                isPhotoReading={isPhotoReading}
+                onProfileChange={handleProfileChange}
+                onInterestsChange={handleInterestsChange}
+                onPhotoFileChange={handlePhotoFileChange}
+                onSubmit={saveProfile}
               />
-            ) : (
-              <p role="alert">{profileT("studentProfileUnavailable")}</p>
-            )
-          ) : activeView === "settings" ? (
-            <SettingsView
-              profile={profile}
-              profilePhoto={profilePhoto}
-              notificationsEnabled={notificationsEnabled}
-              onEditProfile={() => beginProfileEdit("settings")}
-              onToggleNotifications={() =>
-                setNotificationsEnabled((enabled) => !enabled)
-              }
-              onPrivacyClick={() => setSettingsNotice("privacy")}
-              onHelpClick={() => setSettingsNotice("help")}
-              onLogoutClick={() => setSettingsNotice("logout")}
-            />
-          ) : (
-            <EditProfileView
-              profile={profileDraft}
-              profilePhoto={draftProfilePhoto}
-              photoError={photoError}
-              isPhotoReading={isPhotoReading}
-              onProfileChange={handleProfileChange}
-              onPhotoFileChange={handlePhotoFileChange}
-              onSubmit={saveProfile}
-            />
-          )}
-        </div>
+            )}
+          </motion.div>
+        </AnimatePresence>
 
         {activeView !== "edit-profile" &&
           activeView !== "settings" &&
@@ -1929,13 +2268,13 @@ export default function Home() {
               <span>{t("home")}</span>
             </button>
             <button
-              className={`${styles.chatNavButton} ${activeView === "chats" ? styles.navSelected : ""}`}
+              className={activeView === "search" ? styles.navSelected : ""}
               type="button"
-              onClick={() => setActiveView("chats")}
-              aria-pressed={activeView === "chats"}
+              onClick={() => setActiveView("search")}
+              aria-pressed={activeView === "search"}
             >
-              <MessageCircle aria-hidden="true" />
-              <span>{chatT("title")}</span>
+              <Search aria-hidden="true" />
+              <span>{t("search")}</span>
             </button>
             <button
               className={styles.createPostNavButton}
@@ -1943,8 +2282,19 @@ export default function Home() {
               onClick={() => setActiveView("create-post")}
               aria-label={postT("navTitle")}
             >
-              <Plus aria-hidden="true" />
+              <span className={styles.createPostNavIcon}>
+                <Plus aria-hidden="true" />
+              </span>
               <span>{postT("navTitle")}</span>
+            </button>
+            <button
+              className={`${styles.chatNavButton} ${activeView === "chats" ? styles.navSelected : ""}`}
+              type="button"
+              onClick={() => setActiveView("chats")}
+              aria-pressed={activeView === "chats"}
+            >
+              <MessageCircle aria-hidden="true" />
+              <span>{chatT("title")}</span>
             </button>
             <button
               className={activeView === "profile" ? styles.navSelected : ""}

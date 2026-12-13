@@ -16,9 +16,12 @@ export type DemoStudent = {
 export type DemoCommunityPost = {
   id: string;
   authorId: string;
+  activityType: "creative" | "market" | "outdoor" | "language";
+  title: string;
   content: string;
   createdAt: string;
-  imageUrl: string | null;
+  activityAt: string;
+  imageUrl: string;
   location: string | null;
 };
 
@@ -100,37 +103,49 @@ export const demoCommunityPosts: DemoCommunityPost[] = [
   {
     id: "post-dimas-zine",
     authorId: "student-dimas",
+    activityType: "creative",
+    title: "Bikin zine bareng",
     content:
       "Lagi bikin zine kecil tentang cerita teman-teman kampus. Ada yang mau ikut kontribusi ilustrasi?",
     createdAt: "2026-12-13T06:55:00.000Z",
-    imageUrl: null,
+    activityAt: "2026-12-15T08:30:00.000Z",
+    imageUrl: "/image/demo/campus-friends.jpg",
     location: "Plaza kampus",
   },
   {
     id: "post-citra-reading",
     authorId: "student-citra",
+    activityType: "market",
+    title: "Jelajah Pasar Kreatif bareng",
     content:
-      "Sempat mampir ke Pasar Kreatif sore ini. Ada rekomendasi acara kreatif berikutnya?",
+      "Ada yang mau keliling Pasar Kreatif bareng? Kita bisa lihat karya lokal dan cari inspirasi buat project kampus.",
     createdAt: "2026-12-13T06:30:00.000Z",
+    activityAt: "2026-12-16T08:00:00.000Z",
     imageUrl: "/image/demo/creative-market.jpg",
     location: "Plaza kampus",
   },
   {
     id: "post-raka-jogging",
     authorId: "student-raka",
+    activityType: "outdoor",
+    title: "Jogging santai sebelum kelas",
     content:
       "Lagi cari teman jogging santai sebelum kelas. Ada yang mau ikut?",
     createdAt: "2026-12-13T05:45:00.000Z",
-    imageUrl: null,
+    activityAt: "2026-12-14T23:00:00.000Z",
+    imageUrl: "/image/demo/campus-friends.jpg",
     location: "Lapangan kampus",
   },
   {
     id: "post-alya-language",
     authorId: "student-alya",
+    activityType: "language",
+    title: "Latihan bahasa Indonesia bareng",
     content:
       "Lagi latihan bahasa Indonesia. Belajar paling seru kalau saling bantu dan ngobrol santai.",
     createdAt: "2026-12-13T05:10:00.000Z",
-    imageUrl: null,
-    location: null,
+    activityAt: "2026-12-15T10:00:00.000Z",
+    imageUrl: "/image/demo/campus-friends.jpg",
+    location: "Kafe kampus",
   },
 ];
