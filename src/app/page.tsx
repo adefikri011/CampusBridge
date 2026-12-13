@@ -4,6 +4,12 @@ import Image from "next/image";
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { useTranslations } from "next-intl";
 import {
+  demoCommunityPosts,
+  demoStudents,
+  type DemoCommunityPost,
+  type DemoStudent,
+} from "@/data/demo-community";
+import {
   ArrowLeft,
   ArrowRight,
   Bell,
@@ -11,7 +17,15 @@ import {
   CircleHelp,
   House,
   LogOut,
+  MessageCircle,
+  Globe2,
+  ImagePlus,
+  MapPin,
+  MoreHorizontal,
   Pencil,
+  Plus,
+  Search,
+  Send,
   Settings,
   Shield,
   Sparkles,
@@ -47,6 +61,27 @@ type ProfileData = {
   otherLanguages: string[];
   interests: string[];
 };
+
+type CommunityMember = DemoStudent;
+
+type ChatMessage = {
+  id: string;
+  sender: "me" | "them";
+  text: string;
+  time: string;
+  read?: boolean;
+};
+
+type LocalPost = {
+  id: string;
+  authorName: string;
+  authorPhoto: string;
+  content: string;
+  photo: string | null;
+  location: string | null;
+};
+
+type PostDraft = Pick<LocalPost, "content" | "photo" | "location">;
 
 type EditableProfileField = "fullName" | "username" | "studyProgram" | "bio";
 type SettingsNotice = "privacy" | "help" | "logout";
@@ -126,12 +161,34 @@ const demoProfile: ProfileData = {
   interests: ["Desain", "Fotografi", "Ekraf"],
 };
 
-const demoCommunity = [
-  { name: "Nara", photoPosition: "7% 60%" },
-  { name: "Dimas", photoPosition: "27% 60%" },
-  { name: "Citra", photoPosition: "47% 60%" },
-  { name: "Raka", photoPosition: "68% 60%" },
-  { name: "Alya", photoPosition: "91% 60%" },
+const demoCommunity = demoStudents;
+
+const demoChatMessages: ChatMessage[] = [
+  {
+    id: "dimas-1",
+    sender: "them",
+    text: "Nara, kamu jadi ke Pasar Kreatif hari ini?",
+    time: "13.20",
+  },
+  {
+    id: "dimas-2",
+    sender: "me",
+    text: "Jadi! Aku lagi siapin zine buat booth di plaza.",
+    time: "13.21",
+  },
+  {
+    id: "dimas-3",
+    sender: "them",
+    text: "Sip, aku mampir habis kelas. Booth-nya di sebelah mana?",
+    time: "13.23",
+  },
+  {
+    id: "dimas-4",
+    sender: "me",
+    text: "Dekat pintu masuk plaza. Nanti aku tunggu, ya!",
+    time: "13.24",
+    read: true,
+  },
 ];
 
 function Brand({
@@ -299,8 +356,84 @@ function LocaleSwitch() {
   );
 }
 
-function HomeView() {
+function CommunityPostCard({
+  post,
+  onSelectStudent,
+}: {
+  post: DemoCommunityPost;
+  onSelectStudent: (member: CommunityMember) => void;
+}) {
+  const postT = useTranslations("post");
+  const homeT = useTranslations("home");
+  const { locale } = useInterfaceLocale();
+  const author = demoCommunity.find((member) => member.id === post.authorId);
+
+  if (!author) {
+    throw new Error(`Demo post author not found for ${post.id}`);
+  }
+
+  const formattedDate = new Intl.DateTimeFormat(locale, {
+    month: "short",
+    day: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  }).format(new Date(post.createdAt));
+
+  return (
+    <article className={styles.demoPostCard}>
+      <header className={styles.demoPostHeader}>
+        <button
+          className={styles.communityPostAuthor}
+          type="button"
+          onClick={() => onSelectStudent(author)}
+          aria-label={homeT("openStudentProfile", { name: author.name })}
+        >
+          <Avatar
+            name={author.name}
+            small
+            photoPosition={author.photoPosition}
+          />
+          <span>
+            <strong>{author.fullName}</strong>
+            <span>{author.username} · {author.studyProgram}</span>
+          </span>
+        </button>
+        <time className={styles.demoPostTime} dateTime={post.createdAt}>
+          {formattedDate}
+        </time>
+        <span className={styles.demoPostBadge}>{postT("demoBadge")}</span>
+      </header>
+      <p className={styles.demoPostContent}>{post.content}</p>
+      {post.imageUrl && (
+        <span className={styles.demoPostPhoto}>
+          <Image
+            src={post.imageUrl}
+            alt={postT("attachedPhoto")}
+            fill
+            sizes="(max-width: 700px) 100vw, 780px"
+            unoptimized
+          />
+        </span>
+      )}
+      {post.location && (
+        <span className={styles.demoPostLocation}>
+          <MapPin aria-hidden="true" />
+          {post.location}
+        </span>
+      )}
+    </article>
+  );
+}
+
+function HomeView({
+  onSelectStudent,
+  localPost,
+}: {
+  onSelectStudent: (member: CommunityMember) => void;
+  localPost: LocalPost | null;
+}) {
   const t = useTranslations("home");
+  const postT = useTranslations("post");
   const agendaItems = [
     {
       day: "18",
@@ -325,7 +458,13 @@ function HomeView() {
         </div>
         <div className={styles.communityAvatars}>
           {demoCommunity.map((member) => (
-            <div className={styles.communityMember} key={member.name}>
+            <button
+              className={`${styles.communityMember} ${styles.communityMemberButton}`}
+              key={member.id}
+              type="button"
+              onClick={() => onSelectStudent(member)}
+              aria-label={t("openStudentProfile", { name: member.name })}
+            >
               <span className={styles.communityPhotoWrap}>
                 <Avatar
                   name={member.name}
@@ -335,9 +474,62 @@ function HomeView() {
                 <span className={styles.onlineDot} aria-hidden="true" />
               </span>
               <span className={styles.communityName}>{member.name}</span>
-            </div>
+            </button>
           ))}
         </div>
+      </section>
+
+      {localPost && (
+        <article className={styles.demoPostCard}>
+          <div className={styles.demoPostHeader}>
+            <Avatar
+              name={localPost.authorName}
+              small
+              imageUrl={localPost.authorPhoto}
+            />
+            <div>
+              <strong>{localPost.authorName}</strong>
+              <span>{postT("campusCommunity")}</span>
+            </div>
+            <span className={styles.demoPostBadge}>{postT("demoBadge")}</span>
+          </div>
+          <p className={styles.demoPostContent}>{localPost.content}</p>
+          {localPost.photo && (
+            <span className={styles.demoPostPhoto}>
+              <Image
+                src={localPost.photo}
+                alt={postT("attachedPhoto")}
+                fill
+                sizes="(max-width: 700px) 100vw, 780px"
+                unoptimized
+              />
+            </span>
+          )}
+          {localPost.location && (
+            <span className={styles.demoPostLocation}>
+              <MapPin aria-hidden="true" />
+              {localPost.location}
+            </span>
+          )}
+          <p className={styles.demoPostNotice}>{postT("demoPublishedNotice")}</p>
+        </article>
+      )}
+
+      <section className={styles.communityFeed}>
+        <div className={styles.sectionHeading}>
+          <h2>{postT("communityFeedTitle")}</h2>
+          <span className={styles.counter}>{postT("demoBadge")}</span>
+        </div>
+        <p className={styles.communityFeedNotice}>
+          {postT("communityFeedNotice")}
+        </p>
+        {demoCommunityPosts.map((post) => (
+          <CommunityPostCard
+            key={post.id}
+            post={post}
+            onSelectStudent={onSelectStudent}
+          />
+        ))}
       </section>
 
       <section className={styles.sectionBlock}>
@@ -402,6 +594,430 @@ function HomeView() {
         {t("footerNote")}
       </footer>
     </>
+  );
+}
+
+function StudentProfileView({
+  member,
+  posts,
+  onChat,
+}: {
+  member: CommunityMember;
+  posts: DemoCommunityPost[];
+  onChat: () => void;
+}) {
+  const t = useTranslations("profile");
+  const displayedName = member.fullName ?? member.name;
+
+  return (
+    <section className={styles.profileView}>
+      <section className={styles.profileHero}>
+        <span
+          className={styles.studentProfilePhoto}
+          role="img"
+          aria-label={displayedName}
+          style={{
+            backgroundImage: "url('/image/demo/campus-friends.jpg')",
+            backgroundPosition: member.photoPosition,
+          }}
+        />
+        <span className={styles.profileStatus}>{t("studentBadge")}</span>
+        <h1>{displayedName}</h1>
+        {member.university && <p>{member.university}</p>}
+        <button
+          className={styles.studentProfileChatButton}
+          type="button"
+          onClick={onChat}
+        >
+          <MessageCircle aria-hidden="true" />
+          {t("chatWithStudent")}
+        </button>
+      </section>
+      <section className={styles.profileCard}>
+        <h2 className={styles.eyebrow}>
+          {t("aboutTitle", { name: member.name })}
+        </h2>
+        <p className={styles.communityProfileIdentity}>
+          {member.username} <span aria-hidden="true">·</span>{" "}
+          {member.studyProgram}
+        </p>
+        <p className={styles.bio}>{member.bio}</p>
+        <div className={styles.profileDetails}>
+          <div>
+            <span>{t("universityLabel")}</span>
+            <strong>{member.university}</strong>
+          </div>
+          <div>
+            <span>{t("countryLabel")}</span>
+            <strong>{member.country}</strong>
+          </div>
+          <div>
+            <span>{t("languagesLabel")}</span>
+            <strong>
+              {[member.primaryLanguage, ...member.otherLanguages].join(", ")}
+            </strong>
+          </div>
+        </div>
+        <div className={styles.interestSection}>
+          <span className={styles.eyebrow}>{t("interestsLabel")}</span>
+          <div className={styles.tagRow}>
+            {member.interests.map((interest) => (
+              <span className={styles.tag} key={interest}>
+                {interest}
+              </span>
+            ))}
+          </div>
+        </div>
+        <p className={styles.studentProfileNotice}>
+          {t("studentProfileDemoNotice")}
+        </p>
+        {posts.length > 0 && (
+          <div className={styles.studentProfileActivity}>
+            <span className={styles.eyebrow}>{t("activityTitle")}</span>
+            {posts.map((post) => (
+              <strong key={post.id}>{post.content}</strong>
+            ))}
+          </div>
+        )}
+      </section>
+    </section>
+  );
+}
+
+function ChatListView({
+  members,
+  conversations,
+  onSelectMember,
+}: {
+  members: CommunityMember[];
+  conversations: Record<string, ChatMessage[]>;
+  onSelectMember: (member: CommunityMember) => void;
+}) {
+  const t = useTranslations("chat");
+  const { locale } = useInterfaceLocale();
+  const [query, setQuery] = useState("");
+  const normalizedQuery = query.trim().toLocaleLowerCase(locale);
+  const filteredMembers = members.filter((member) =>
+    [member.name, member.fullName, member.university]
+      .filter((value): value is string => typeof value === "string")
+      .some((value) => value.toLocaleLowerCase(locale).includes(normalizedQuery)),
+  );
+
+  return (
+    <section className={styles.chatListView} aria-labelledby="chat-title">
+      <div className={styles.chatIntro}>
+        <span className={styles.eyebrow}>{t("eyebrow")}</span>
+        <h1 id="chat-title">{t("title")}</h1>
+      </div>
+      <label className={styles.chatSearch}>
+        <Search aria-hidden="true" />
+        <span className={styles.visuallyHidden}>{t("searchLabel")}</span>
+        <input
+          type="search"
+          value={query}
+          onChange={(event) => setQuery(event.currentTarget.value)}
+          placeholder={t("searchPlaceholder")}
+        />
+      </label>
+      <p className={styles.chatDemoNotice}>{t("demoNotice")}</p>
+      <div className={styles.chatContactList}>
+        {filteredMembers.length ? (
+          filteredMembers.map((member) => {
+            const messages = conversations[member.id] ?? [];
+            const lastMessage = messages[messages.length - 1];
+
+            return (
+              <button
+                className={styles.chatContact}
+                key={member.id}
+                type="button"
+                onClick={() => onSelectMember(member)}
+              >
+                <span
+                  className={styles.chatContactAvatar}
+                  role="img"
+                  aria-label={member.name}
+                  style={{
+                    backgroundImage: "url('/image/demo/campus-friends.jpg')",
+                    backgroundPosition: member.photoPosition,
+                  }}
+                />
+                <span className={styles.chatContactCopy}>
+                  <strong>{member.fullName ?? member.name}</strong>
+                  <span>{lastMessage?.text ?? t("startConversation")}</span>
+                </span>
+                <span className={styles.chatContactMeta}>
+                  {lastMessage?.time ?? t("onlineNow")}
+                  {lastMessage?.sender === "me" && lastMessage.read && (
+                    <span>{t("read")}</span>
+                  )}
+                </span>
+              </button>
+            );
+          })
+        ) : (
+          <p className={styles.chatEmptyState}>{t("noResults")}</p>
+        )}
+      </div>
+    </section>
+  );
+}
+
+function ChatRoomView({
+  member,
+  messages,
+  draft,
+  onDraftChange,
+  onSubmit,
+}: {
+  member: CommunityMember;
+  messages: ChatMessage[];
+  draft: string;
+  onDraftChange: (value: string) => void;
+  onSubmit: (event: FormEvent<HTMLFormElement>) => void;
+}) {
+  const t = useTranslations("chat");
+
+  return (
+    <section className={styles.chatRoomView} aria-label={t("conversation")}>
+      <p className={styles.chatDemoNotice}>{t("demoNotice")}</p>
+      <div className={styles.chatMessages} aria-live="polite">
+        <span className={styles.chatDateDivider}>{t("today")}</span>
+        {messages.length ? (
+          messages.map((message) => (
+            <article
+              className={`${styles.chatMessage} ${message.sender === "me" ? styles.chatMessageMine : ""}`}
+              key={message.id}
+            >
+              {message.sender === "them" && (
+                <span
+                  className={styles.chatMessageAvatar}
+                  aria-hidden="true"
+                  style={{
+                    backgroundImage: "url('/image/demo/campus-friends.jpg')",
+                    backgroundPosition: member.photoPosition,
+                  }}
+                />
+              )}
+              <div className={styles.chatBubbleGroup}>
+                <p className={styles.chatBubble}>{message.text}</p>
+                <span className={styles.chatMessageMeta}>
+                  {message.time}
+                  {message.read && ` · ${t("read")}`}
+                </span>
+              </div>
+            </article>
+          ))
+        ) : (
+          <p className={styles.chatEmptyState}>{t("emptyConversation")}</p>
+        )}
+      </div>
+      <form className={styles.chatComposer} onSubmit={onSubmit}>
+        <input
+          value={draft}
+          onChange={(event) => onDraftChange(event.currentTarget.value)}
+          placeholder={t("messagePlaceholder")}
+          aria-label={t("messageLabel")}
+        />
+        <button
+          type="submit"
+          disabled={!draft.trim()}
+          aria-label={t("sendMessage")}
+        >
+          <Send aria-hidden="true" />
+        </button>
+      </form>
+    </section>
+  );
+}
+
+function CreatePostView({
+  profile,
+  profilePhoto,
+  onPublish,
+}: {
+  profile: ProfileData;
+  profilePhoto: string;
+  onPublish: (post: PostDraft) => void;
+}) {
+  const t = useTranslations("post");
+  const [content, setContent] = useState("");
+  const [photo, setPhoto] = useState<string | null>(null);
+  const [location, setLocation] = useState("");
+  const [showLocationField, setShowLocationField] = useState(false);
+  const [photoError, setPhotoError] = useState<string | null>(null);
+  const [isReadingPhoto, setIsReadingPhoto] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const readerRef = useRef<FileReader | null>(null);
+
+  useEffect(
+    () => () => {
+      if (readerRef.current?.readyState === FileReader.LOADING) {
+        readerRef.current.abort();
+      }
+    },
+    [],
+  );
+
+  function handlePhotoChange(event: ChangeEvent<HTMLInputElement>) {
+    const input = event.currentTarget;
+    const file = input.files?.[0];
+    input.value = "";
+
+    if (!file) return;
+    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+      setPhotoError(t("photoTypeError"));
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      setPhotoError(t("photoSizeError"));
+      return;
+    }
+
+    setPhotoError(null);
+    setIsReadingPhoto(true);
+    const reader = new FileReader();
+    readerRef.current = reader;
+    reader.onload = () => {
+      if (typeof reader.result === "string") {
+        setPhoto(reader.result);
+      } else {
+        setPhotoError(t("photoReadError"));
+      }
+      setIsReadingPhoto(false);
+      if (readerRef.current === reader) readerRef.current = null;
+    };
+    reader.onerror = () => {
+      setPhotoError(t("photoReadError"));
+      setIsReadingPhoto(false);
+      if (readerRef.current === reader) readerRef.current = null;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const trimmedContent = content.trim();
+    if (!trimmedContent || isReadingPhoto) return;
+    onPublish({
+      content: trimmedContent,
+      photo,
+      location: location.trim() || null,
+    });
+  }
+
+  return (
+    <section className={styles.createPostView}>
+      <div className={styles.createPostIntro}>
+        <span className={styles.eyebrow}>{t("eyebrow")}</span>
+        <h1>{t("title")}</h1>
+        <p>{t("description")}</p>
+      </div>
+      <form className={styles.createPostForm} onSubmit={handleSubmit}>
+        <div className={styles.createPostCard}>
+          <div className={styles.createPostAuthor}>
+            <Avatar name={profile.fullName} small imageUrl={profilePhoto} />
+            <span>
+              <strong>{profile.fullName}</strong>
+              <span>{t("campusCommunity")}</span>
+            </span>
+          </div>
+          <label className={styles.visuallyHidden} htmlFor="post-content">
+            {t("contentLabel")}
+          </label>
+          <textarea
+            id="post-content"
+            maxLength={500}
+            placeholder={t("contentPlaceholder")}
+            value={content}
+            onChange={(event) => setContent(event.currentTarget.value)}
+            required
+          />
+          {photo && (
+            <div className={styles.postPhotoPreview}>
+              <Image src={photo} alt={t("attachedPhoto")} fill unoptimized />
+              <button
+                type="button"
+                onClick={() => setPhoto(null)}
+                aria-label={t("removePhoto")}
+              >
+                <X aria-hidden="true" />
+              </button>
+            </div>
+          )}
+          {showLocationField && (
+            <label className={styles.postLocationField}>
+              <MapPin aria-hidden="true" />
+              <span className={styles.visuallyHidden}>{t("locationLabel")}</span>
+              <input
+                type="text"
+                maxLength={80}
+                placeholder={t("locationPlaceholder")}
+                value={location}
+                onChange={(event) => setLocation(event.currentTarget.value)}
+              />
+            </label>
+          )}
+          {photoError && (
+            <p className={styles.postPhotoError} role="alert">
+              {photoError}
+            </p>
+          )}
+          {isReadingPhoto && (
+            <p className={styles.postPhotoError} role="status">
+              {t("readingPhoto")}
+            </p>
+          )}
+          <div className={styles.createPostTools}>
+            <input
+              ref={fileInputRef}
+              className={styles.visuallyHidden}
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              onChange={handlePhotoChange}
+              aria-hidden="true"
+              tabIndex={-1}
+            />
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+            >
+              <ImagePlus aria-hidden="true" />
+              {t("photoButton")}
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowLocationField((visible) => !visible)}
+              aria-expanded={showLocationField}
+            >
+              <MapPin aria-hidden="true" />
+              {t("locationButton")}
+            </button>
+            <span>{content.length}/500</span>
+          </div>
+        </div>
+        <div className={styles.postAudienceCard}>
+          <span className={styles.postAudienceIcon}>
+            <Globe2 aria-hidden="true" />
+          </span>
+          <span>
+            <strong>{t("audienceTitle")}</strong>
+            <span>{t("audienceDescription")}</span>
+          </span>
+        </div>
+        <p className={styles.postDemoNotice}>{t("demoNotice")}</p>
+        <div className={styles.postPublishBar}>
+          <button
+            className={styles.postPublishButton}
+            type="submit"
+            disabled={!content.trim() || isReadingPhoto}
+          >
+            <ArrowRight aria-hidden="true" />
+            {t("publishButton")}
+          </button>
+        </div>
+      </form>
+    </section>
   );
 }
 
@@ -802,13 +1418,35 @@ function SettingsView({
 export default function Home() {
   const t = useTranslations("navigation");
   const profileT = useTranslations("profile");
+  const chatT = useTranslations("chat");
+  const postT = useTranslations("post");
+  const { locale } = useInterfaceLocale();
   const [activeView, setActiveView] = useState<
-    "home" | "profile" | "edit-profile" | "settings"
+    | "home"
+    | "profile"
+    | "edit-profile"
+    | "settings"
+    | "student-profile"
+    | "chats"
+    | "chat-room"
+    | "create-post"
+  >("home");
+  const [studentProfileReturnView, setStudentProfileReturnView] = useState<
+    "home" | "chat-room"
   >("home");
   const [profileEditReturnView, setProfileEditReturnView] = useState<
     "profile" | "settings"
   >("profile");
   const [selectedGoal, setSelectedGoal] = useState<string | null>(null);
+  const [selectedCommunityMember, setSelectedCommunityMember] =
+    useState<CommunityMember | null>(null);
+  const [selectedChatMember, setSelectedChatMember] =
+    useState<CommunityMember | null>(null);
+  const [chatDraft, setChatDraft] = useState("");
+  const [chatConversations, setChatConversations] = useState<
+    Record<string, ChatMessage[]>
+  >({ "student-dimas": demoChatMessages });
+  const [localPost, setLocalPost] = useState<LocalPost | null>(null);
   const [profile, setProfile] = useState<ProfileData>(demoProfile);
   const [profileDraft, setProfileDraft] = useState<ProfileData>(demoProfile);
   const [profilePhoto, setProfilePhoto] = useState(
@@ -959,6 +1597,59 @@ export default function Home() {
     photoActionsDialogRef.current?.close();
   }
 
+  function openCommunityProfile(member: CommunityMember) {
+    if (member.id === profile.id) {
+      setActiveView("profile");
+      return;
+    }
+
+    setSelectedCommunityMember(member);
+    setStudentProfileReturnView("home");
+    setActiveView("student-profile");
+  }
+
+  function openChat(member: CommunityMember) {
+    setSelectedChatMember(member);
+    setChatDraft("");
+    setActiveView("chat-room");
+  }
+
+  function sendChatMessage(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const text = chatDraft.trim();
+    if (!selectedChatMember || !text) {
+      return;
+    }
+
+    const time = new Intl.DateTimeFormat(locale, {
+      hour: "2-digit",
+      minute: "2-digit",
+    }).format(new Date());
+    setChatConversations((current) => ({
+      ...current,
+      [selectedChatMember.id]: [
+        ...(current[selectedChatMember.id] ?? []),
+        {
+          id: `local-${Date.now()}`,
+          sender: "me",
+          text,
+          time,
+        },
+      ],
+    }));
+    setChatDraft("");
+  }
+
+  function publishPost(post: PostDraft) {
+    setLocalPost({
+      ...post,
+      id: `demo-post-${Date.now()}`,
+      authorName: profile.fullName,
+      authorPhoto: profilePhoto,
+    });
+    setActiveView("home");
+  }
+
   return (
     <main className={styles.appShell}>
       <aside className={styles.desktopRail}>
@@ -973,10 +1664,28 @@ export default function Home() {
             <span>{t("home")}</span>
           </button>
           <button
-            className={`${styles.railButton} ${activeView !== "home" ? styles.railActive : ""}`}
+            className={`${styles.railButton} ${activeView === "chats" || activeView === "chat-room" ? styles.railActive : ""}`}
+            type="button"
+            onClick={() => setActiveView("chats")}
+            aria-pressed={activeView === "chats" || activeView === "chat-room"}
+          >
+            <MessageCircle aria-hidden="true" />
+            <span>{chatT("title")}</span>
+          </button>
+          <button
+            className={`${styles.railButton} ${activeView === "create-post" ? styles.railActive : ""}`}
+            type="button"
+            onClick={() => setActiveView("create-post")}
+            aria-pressed={activeView === "create-post"}
+          >
+            <Plus aria-hidden="true" />
+            <span>{postT("navTitle")}</span>
+          </button>
+          <button
+            className={`${styles.railButton} ${["profile", "edit-profile", "settings", "student-profile"].includes(activeView) ? styles.railActive : ""}`}
             type="button"
             onClick={() => setActiveView("profile")}
-            aria-pressed={activeView !== "home"}
+            aria-pressed={["profile", "edit-profile", "settings", "student-profile"].includes(activeView)}
           >
             <UserRound aria-hidden="true" />
             <span>{t("profile")}</span>
@@ -984,11 +1693,53 @@ export default function Home() {
         </nav>
       </aside>
 
-      <div className={styles.phoneCanvas}>
+      <div
+        className={`${styles.phoneCanvas} ${activeView === "chat-room" ? styles.chatCanvas : ""}`}
+      >
         <header
-          className={`${styles.topBar} ${activeView === "profile" ? styles.profileTopBar : ""} ${activeView === "edit-profile" || activeView === "settings" ? styles.editTopBar : ""}`}
+          className={`${styles.topBar} ${activeView === "profile" ? styles.profileTopBar : ""} ${activeView === "edit-profile" || activeView === "settings" || activeView === "student-profile" || activeView === "chat-room" || activeView === "create-post" ? styles.editTopBar : ""} ${activeView === "chat-room" ? styles.chatRoomTopBar : ""}`}
         >
-          {activeView === "edit-profile" || activeView === "settings" ? (
+          {activeView === "chat-room" && selectedChatMember ? (
+            <>
+              <button
+                className={styles.backButton}
+                type="button"
+                onClick={() => setActiveView("chats")}
+                aria-label={chatT("backToChats")}
+              >
+                <ArrowLeft aria-hidden="true" />
+              </button>
+              <span
+                className={styles.chatHeaderAvatar}
+                aria-hidden="true"
+                style={{
+                  backgroundImage: "url('/image/demo/campus-friends.jpg')",
+                  backgroundPosition: selectedChatMember.photoPosition,
+                }}
+              />
+              <div className={styles.chatHeaderCopy}>
+                <strong>
+                  {selectedChatMember.fullName ?? selectedChatMember.name}
+                </strong>
+                <span>{chatT("onlineNow")}</span>
+              </div>
+              <button
+                className={styles.chatHeaderMore}
+                type="button"
+                onClick={() => {
+                  setSelectedCommunityMember(selectedChatMember);
+                  setStudentProfileReturnView("chat-room");
+                  setActiveView("student-profile");
+                }}
+                aria-label={chatT("viewProfile")}
+              >
+                <MoreHorizontal aria-hidden="true" />
+              </button>
+            </>
+          ) : activeView === "edit-profile" ||
+          activeView === "settings" ||
+          activeView === "student-profile" ||
+          activeView === "create-post" ? (
             <>
               <button
                 className={styles.backButton}
@@ -996,9 +1747,21 @@ export default function Home() {
                 onClick={
                   activeView === "settings"
                     ? () => setActiveView("profile")
-                    : cancelProfileEdit
+                    : activeView === "student-profile"
+                      ? () => setActiveView(studentProfileReturnView)
+                      : activeView === "create-post"
+                        ? () => setActiveView("home")
+                        : cancelProfileEdit
                 }
-                aria-label={profileT("backToProfile")}
+                aria-label={
+                  activeView === "create-post"
+                    ? t("backToHome")
+                    : activeView === "student-profile"
+                      ? studentProfileReturnView === "chat-room"
+                        ? chatT("backToChats")
+                        : t("backToHome")
+                      : profileT("backToProfile")
+                }
               >
                 <ArrowLeft aria-hidden="true" />
               </button>
@@ -1006,9 +1769,19 @@ export default function Home() {
                 <span>
                   {activeView === "settings"
                     ? profileT("settingsTitle")
-                    : profileT("editTitle")}
+                    : activeView === "student-profile"
+                      ? profileT("studentProfileTitle")
+                      : activeView === "create-post"
+                        ? postT("title")
+                        : profileT("editTitle")}
                 </span>
-                <span>{profileT("editEyebrow")}</span>
+                <span>
+                  {activeView === "student-profile"
+                    ? profileT("profileLabel")
+                    : activeView === "create-post"
+                      ? postT("homeLabel")
+                    : profileT("editEyebrow")}
+                </span>
               </div>
               <div className={styles.topActions}>
                 <LocaleSwitch />
@@ -1020,11 +1793,15 @@ export default function Home() {
                 tagline={
                   activeView === "profile"
                     ? profileT("profileLabel")
+                    : activeView === "chats"
+                      ? chatT("subtitle")
                     : undefined
                 }
               />
               <div className={styles.topActions}>
-                {activeView === "profile" && <LocaleSwitch />}
+                {(activeView === "profile" || activeView === "chats") && (
+                  <LocaleSwitch />
+                )}
                 {activeView === "home" ? (
                   <button
                     className={styles.profileShortcut}
@@ -1056,7 +1833,34 @@ export default function Home() {
 
         <div className={styles.content}>
           {activeView === "home" ? (
-            <HomeView />
+            <HomeView
+              onSelectStudent={openCommunityProfile}
+              localPost={localPost}
+            />
+          ) : activeView === "create-post" ? (
+            <CreatePostView
+              profile={profile}
+              profilePhoto={profilePhoto}
+              onPublish={publishPost}
+            />
+          ) : activeView === "chats" ? (
+            <ChatListView
+              members={demoCommunity.filter((member) => member.id !== profile.id)}
+              conversations={chatConversations}
+              onSelectMember={openChat}
+            />
+          ) : activeView === "chat-room" ? (
+            selectedChatMember ? (
+              <ChatRoomView
+                member={selectedChatMember}
+                messages={chatConversations[selectedChatMember.id] ?? []}
+                draft={chatDraft}
+                onDraftChange={setChatDraft}
+                onSubmit={sendChatMessage}
+              />
+            ) : (
+              <p role="alert">{chatT("conversationUnavailable")}</p>
+            )
           ) : activeView === "profile" ? (
             <ProfileView
               profile={profile}
@@ -1068,6 +1872,18 @@ export default function Home() {
                 setSelectedGoal(selectedGoal === goalId ? null : goalId)
               }
             />
+          ) : activeView === "student-profile" ? (
+            selectedCommunityMember ? (
+              <StudentProfileView
+                member={selectedCommunityMember}
+                posts={demoCommunityPosts.filter(
+                  (post) => post.authorId === selectedCommunityMember.id,
+                )}
+                onChat={() => openChat(selectedCommunityMember)}
+              />
+            ) : (
+              <p role="alert">{profileT("studentProfileUnavailable")}</p>
+            )
           ) : activeView === "settings" ? (
             <SettingsView
               profile={profile}
@@ -1094,7 +1910,11 @@ export default function Home() {
           )}
         </div>
 
-        {activeView !== "edit-profile" && activeView !== "settings" && (
+        {activeView !== "edit-profile" &&
+          activeView !== "settings" &&
+          activeView !== "student-profile" &&
+          activeView !== "chat-room" &&
+          activeView !== "create-post" && (
           <nav className={styles.bottomNav} aria-label={t("primary")}>
             <button
               className={activeView === "home" ? styles.navSelected : ""}
@@ -1109,10 +1929,28 @@ export default function Home() {
               <span>{t("home")}</span>
             </button>
             <button
-              className={activeView !== "home" ? styles.navSelected : ""}
+              className={`${styles.chatNavButton} ${activeView === "chats" ? styles.navSelected : ""}`}
+              type="button"
+              onClick={() => setActiveView("chats")}
+              aria-pressed={activeView === "chats"}
+            >
+              <MessageCircle aria-hidden="true" />
+              <span>{chatT("title")}</span>
+            </button>
+            <button
+              className={styles.createPostNavButton}
+              type="button"
+              onClick={() => setActiveView("create-post")}
+              aria-label={postT("navTitle")}
+            >
+              <Plus aria-hidden="true" />
+              <span>{postT("navTitle")}</span>
+            </button>
+            <button
+              className={activeView === "profile" ? styles.navSelected : ""}
               type="button"
               onClick={() => setActiveView("profile")}
-              aria-pressed={activeView !== "home"}
+              aria-pressed={activeView === "profile"}
             >
               <UserRound aria-hidden="true" />
               <span>{t("profile")}</span>
