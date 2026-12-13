@@ -8,6 +8,14 @@ MVP mencakup autentikasi, onboarding, interface Bahasa Indonesia/English, discov
 
 Join/matching adalah P1. Group chat/Realtime, report/block, push notification, background sync, dan offline writes ditunda sampai scope dan kontrak keamanan disepakati.
 
+## Pembagian kerja
+
+- **Teman Anda — Developer A (frontend):** halaman, komponen UI, onboarding, feed, Goal Card UI, i18n, responsive design, PWA experience, serta integrasi API.
+- **Anda — Developer B (backend):** Supabase, Auth/session server, database/migrations/RLS, API, validasi, dan translation service opsional.
+- **Bersama:** persetujuan kontrak API/schema, perubahan konfigurasi bersama, integrasi, review, dan tes end-to-end.
+
+Ikuti [peta ownership, aturan branch/worktree, handoff task, dan alur integrasi](./docs/DEVELOPMENT_WORKFLOW.md). Jangan menjalankan dua coding agent pada checkout atau file yang sama.
+
 ## Dokumen proyek
 
 - [PRD](./PRD.md)

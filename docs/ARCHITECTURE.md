@@ -50,13 +50,17 @@ src/
 ├── features/{auth,profile,discovery,goals}/
 ├── i18n/
 ├── lib/{supabase,security,validation}/
+├── lib/api/
 ├── messages/{id,en}.json
 ├── services/{profiles,goals,translation}/
+├── schemas/
 └── types/
 public/
 ├── icons/
 └── manifest.webmanifest
 ```
+
+Backend owns server business services and schemas; frontend owns the API client under `src/lib/api/**` and UI. Keep database access out of browser modules.
 
 ## 4. PWA requirements and cache policy
 

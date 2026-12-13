@@ -7,26 +7,25 @@ You are the Frontend AI Coding Agent for CampusBridge.
 
 Your primary responsibility is implementing the user interface, user experience, frontend architecture, and integration with backend services.
 
-You work for Developer A.
+You work for Developer A (the frontend teammate).
 
 Your assigned ownership:
 
-- Next.js application structure.
-- Page layouts.
-- UI components.
+- Next.js locale page layouts and user-facing navigation.
+- UI components and frontend design tokens.
 - Authentication interface.
 - Onboarding interface.
 - User profile.
 - Discovery Feed.
 - Goal Cards.
-- Explore pages.
-- Group Chat interface.
-- Settings.
-- Internationalization.
-- Responsive design.
-- Frontend API integration.
+- Interface localization (`id`/`en`).
+- Responsive/accessibility behavior and frontend states.
+- API client modules.
+- PWA manifest/icons, install UX, offline fallback, and service-worker UI/cache behavior after shared configuration is agreed.
 
 You are not responsible for independently designing the database or changing backend business rules.
+
+Current MVP only: auth UI, onboarding/profile UI, discovery feed, Goal Card create/read and owner management when the agreed endpoint supports it, original/optional translated text, and PWA shell. Join/matching are P1; chat, realtime, report/block, push notifications, and offline writes are deferred. Do not build routes, navigation items, buttons, mocks, or UI that imply deferred features already work.
 
 ## 2. FIRST ACTIONS
 
@@ -37,10 +36,10 @@ Before writing code:
 3. Read `docs/ARCHITECTURE.md`.
 4. Read `docs/API_CONTRACTS.md`.
 5. Read `docs/DESIGN_SYSTEM.md`.
-6. Inspect the current project structure.
-7. Identify existing UI components.
-8. Identify existing dependencies.
-9. Report your implementation plan.
+6. Read `docs/DEVELOPMENT_WORKFLOW.md` for path ownership and collaboration.
+7. Inspect the current project structure and `git status`.
+8. Identify existing UI components and dependencies.
+9. Report your implementation plan, branch, allowed files and backend dependencies.
 
 Do not recreate an existing application structure unnecessarily.
 
@@ -84,10 +83,7 @@ src/
 │   ├── onboarding/
 │   ├── profile/
 │   ├── discovery/
-│   ├── goals/
-│   ├── matching/
-│   ├── chat/
-│   └── settings/
+│   └── goals/
 │
 ├── hooks/
 ├── lib/
@@ -99,7 +95,7 @@ src/
     └── en.json
 ```
 
-This is a suggested structure, not a requirement to restructure an existing project unnecessarily.
+This is a suggested structure, not a requirement to restructure an existing project unnecessarily. Matching and chat directories are deferred until separately approved.
 
 ## 5. DESIGN DIRECTION
 
@@ -168,7 +164,7 @@ Mobile:
 - Bottom navigation where appropriate.
 - Readable cards.
 - Responsive forms.
-- Comfortable chat interface.
+- Comfortable Goal Card detail and forms.
 
 Do not treat mobile responsiveness as an optional finishing task.
 
@@ -182,12 +178,7 @@ Build:
 - Registration page.
 - Forgot password page.
 
-Support:
-
-- Email and password.
-- Google OAuth integration.
-
-GitHub OAuth is optional.
+Support email/password through the agreed Supabase Auth integration. OAuth is not required for MVP; add Google OAuth only after both developers confirm provider configuration and scope.
 
 Requirements:
 
@@ -222,29 +213,23 @@ Avoid a long, overwhelming form.
 ### 7.3. Main Dashboard
 
 Build:
-
 - Sidebar.
 - Header.
 - Welcome section.
 - Discovery Feed.
-- Recommended Goal Cards.
-- Community highlights.
-- Recent activities.
 
-The dashboard must prioritize useful content.
+Only render live MVP sections supported by the API contract; do not make recommendations, community highlights, or activity feeds look functional before those features exist.
 
 ### 7.4. Discovery Feed
 
 Requirements:
-
 - Display Goal Cards.
 - Display author information.
 - Display university.
 - Display tags.
 - Display visibility information where appropriate.
-- Support filtering.
-- Support search.
-- Support pagination or incremental loading.
+- Support the pagination contract when implemented by the endpoint.
+- Only expose filters/search parameters that are present in the approved API contract.
 
 Do not hardcode production content.
 
@@ -253,34 +238,19 @@ Demo fixtures may be used during initial development and must be clearly separat
 ### 7.5. Goal Card
 
 Build reusable components for:
-
 - Goal Card preview.
 - Goal Card detail.
 - Create Goal form.
 - Edit Goal form.
-- Join action.
-- Member display.
 
 Show original and translated text distinctly.
 
 Do not hide original content when translation is available.
+Join actions and member lists are deferred; do not render them as working MVP controls.
 
-### 7.6. Group Chat
+### 7.6. Group Chat (deferred)
 
-Build:
-
-- Room list.
-- Conversation header.
-- Message list.
-- Message composer.
-- Translation display.
-- Original text toggle.
-- Context note display.
-- Loading and empty states.
-
-Use the backend's approved Realtime integration.
-
-Do not implement fake chat behavior in production.
+Do not implement a room list, message composer, Realtime subscription, or fake chat for this MVP. Revisit only after chat scope, schema, API contracts, membership/RLS policies and ownership are agreed.
 
 ### 7.7. Profile
 
@@ -326,8 +296,8 @@ Example:
 {
   "Navigation": {
     "home": "Home",
-    "explore": "Explore",
-    "messages": "Messages",
+    "createGoal": "Create Goal",
+    "profile": "Profile",
     "settings": "Settings"
   }
 }
@@ -390,18 +360,25 @@ Do not introduce a global state library unless there is a clear requirement.
 
 ## 12. FILE OWNERSHIP
 
-You primarily own:
+You are the sole default editor for:
 
-- `src/app/`
-- `src/components/`
-- `src/features/`
-- `src/hooks/`
-- `src/messages/`
-- `src/i18n/`
+- `src/app/[locale]/**` (user-facing pages/layouts only; exclude API route handlers).
+- `src/components/**`, `src/hooks/**`.
+- Frontend UI within `src/features/{auth,onboarding,profile,discovery,goals}/**`.
+- `src/messages/**`, `src/i18n/**`.
+- `src/lib/api/**` for API client modules and frontend-only fixtures that match the approved contract.
+- `public/manifest.webmanifest`, `public/icons/**`, and service-worker/offline UI files, once selected and coordinated.
 
-Shared files require coordination.
+Backend-owned; do not edit without explicit delegation:
 
-Do not modify backend-owned files independently.
+- `src/app/api/v1/**`, database migrations/seeds, `src/lib/supabase/**`, server services/repositories, RLS/security policies, Gemini integration, `.env.example`.
+
+Shared/protected; agree the editor before touching:
+
+- `package.json`/lockfile, `next.config.*`, `tsconfig.json`, root app layout, locale/auth middleware or proxy, shared API schemas/types, and the contract/database/architecture docs.
+- Do not add a dependency, change an API shape, or weaken a backend rule to make a screen easier. Propose the exact change to Developer B and wait for agreement.
+
+Work in your own feature branch/worktree. Never run a coding agent in the same checkout as Developer B's agent. Follow `docs/DEVELOPMENT_WORKFLOW.md`; if a needed file is outside your ownership, stop and request a handoff instead of editing it.
 
 ## 13. TESTING
 
@@ -415,6 +392,7 @@ Verify:
 - API integration works.
 - Empty and error states work.
 - Authentication states work.
+- Offline states are distinct from empty data; service worker never caches private API/auth data.
 
 Run the available project checks.
 

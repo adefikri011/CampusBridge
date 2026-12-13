@@ -762,43 +762,42 @@ Pengembangan menggunakan AI coding agents yang berbeda, sehingga pembagian tugas
 
 ## Developer A — Frontend & Product Experience
 
-Tanggung jawab:
+Developer A adalah teman yang bertanggung jawab atas frontend.
 
-- Struktur Next.js.
-- UI/UX implementation.
-- Authentication interface.
-- Onboarding.
-- Profile.
-- Discovery Feed.
-- Goal Card.
-- Responsive/PWA interface.
-- Responsive design.
-- Integrasi API ke frontend.
+Ownership utama:
+
+- Halaman dan layout user-facing di `src/app/[locale]/**`; tidak termasuk route API.
+- Komponen UI, navigasi, form, state interaksi, aksesibilitas, responsive behavior.
+- UI auth, onboarding/profile, discovery feed, dan Goal Card.
+- `src/i18n/**`, `src/messages/**`, serta frontend API client/fixtures.
+- PWA manifest/icons, install UX, offline fallback, dan service worker setelah konfigurasi bersama disepakati.
+
+Tidak mengubah database, migration/RLS, server authorization/business rules, API handler, Supabase server client, atau Gemini secret/prompt.
 
 ## Developer B — Backend & AI Infrastructure
 
-Tanggung jawab:
+Developer B adalah Anda sebagai pemilik backend.
 
-- Supabase configuration.
-- Database schema.
-- Authentication integration.
-- RLS policies.
-- Goal Card API.
-- Optional Gemini translation service.
-- Deployment support.
+Ownership utama:
+
+- Supabase project/configuration, `supabase/migrations/**`, seed, PostgreSQL, dan RLS.
+- Auth/session server integration serta authorization/security helpers.
+- API routes di `src/app/api/v1/**`, backend services/repositories, Zod request validation.
+- Contract-backed API schemas/types.
+- Optional server-side Gemini translation/cache setelah alur konten asli berfungsi.
+- Backend, API, migration, dan RLS tests.
+
+Tidak mengubah halaman/komponen UI, navigasi, interface translations, atau service-worker UX.
 
 ## Shared Responsibilities
 
 Kedua developer bertanggung jawab atas:
 
-- Integrasi antarmodul.
-- Testing.
-- Code review.
-- Bug fixing.
-- Demo preparation.
-- Dokumentasi.
+- Menyetujui API/schema/RLS dan file konfigurasi/dependensi bersama sebelum implementasi.
+- Integrasi antarmodul, end-to-end testing, review, dan demo.
+- Memperbarui dokumentasi kontrak saat keputusan berubah.
 
-Pembagian ini adalah pembagian tanggung jawab utama, bukan larangan bagi salah satu developer untuk membantu pekerjaan lainnya.
+Detail file allowlist, branch/worktree, task handoff, dan alur integrasi mengikuti `docs/DEVELOPMENT_WORKFLOW.md`.
 
 ---
 
@@ -816,11 +815,12 @@ Buat dokumen berikut di root project:
 project/
 ├── PRD.md
 ├── AGENTS.md
-├── ARCHITECTURE.md
-├── TASKS.md
-├── API_CONTRACTS.md
-├── DATABASE_SCHEMA.md
-├── DESIGN_SYSTEM.md
+├── docs/
+│   ├── ARCHITECTURE.md
+│   ├── API_CONTRACTS.md
+│   ├── DATABASE_SCHEMA.md
+│   ├── DESIGN_SYSTEM.md
+│   └── DEVELOPMENT_WORKFLOW.md
 └── src/
 ```
 
@@ -838,21 +838,19 @@ Instruksi global untuk semua AI coding agents.
 
 Menjelaskan struktur dan aturan arsitektur aplikasi.
 
-**TASKS.md**
-
-Daftar pekerjaan dan status pengembangan.
-
-**API_CONTRACTS.md**
+**docs/API_CONTRACTS.md**
 
 Kesepakatan format request dan response antarfrontend dan backend.
 
-**DATABASE_SCHEMA.md**
+**docs/DATABASE_SCHEMA.md**
 
 Dokumentasi struktur database.
 
-**DESIGN_SYSTEM.md**
-
+**docs/DESIGN_SYSTEM.md**
 Standar desain, komponen, warna, dan tipografi.
+
+**docs/DEVELOPMENT_WORKFLOW.md**
+Peta ownership file, branch/worktree, handoff task, dan urutan integrasi. Gunakan issue/PR atau task board sebagai status pekerjaan agar tidak ada daftar task kedua yang cepat kedaluwarsa.
 
 ## 12.2. Global AI Agent Instructions
 
@@ -860,48 +858,33 @@ Setiap AI agent wajib mengikuti aturan berikut:
 
 1. Baca PRD.md sebelum melakukan perubahan.
 2. Baca AGENTS.md sebelum coding.
-3. Periksa struktur project yang sudah ada.
-4. Jangan membuat ulang konfigurasi yang sudah tersedia.
-5. Jangan mengubah teknologi utama tanpa persetujuan tim.
-6. Jangan mengarang endpoint atau struktur database.
-7. Ikuti API_CONTRACTS.md.
+3. Baca `docs/DEVELOPMENT_WORKFLOW.md` untuk branch, file ownership, dan aturan handoff.
+4. Periksa struktur project, branch, dan `git status` sebelum mengedit.
+5. Jangan membuat ulang konfigurasi yang sudah tersedia.
+6. Jangan mengubah teknologi utama atau dependency bersama tanpa persetujuan tim.
+7. Jangan mengarang endpoint atau struktur database; ikuti `docs/API_CONTRACTS.md`.
 8. Gunakan TypeScript dengan tipe yang jelas.
 9. Gunakan komponen reusable.
 10. Jangan membuat duplikasi fungsi.
-11. Jangan mengubah file milik developer lain tanpa koordinasi.
-12. Jangan menghapus kode yang sudah berfungsi tanpa alasan.
-13. Jalankan pemeriksaan dan testing setelah menyelesaikan task.
-14. Laporkan file yang diubah, dependensi baru, dan pekerjaan yang belum selesai.
-15. Jika menemukan konflik requirement, hentikan perubahan terkait dan sampaikan masalahnya.
+11. Edit hanya file yang tercantum di allowed paths task; jangan meminta dua agent mengerjakan file yang sama.
+12. Jangan mengubah file milik developer lain tanpa handoff eksplisit.
+13. Jangan menghapus kode yang sudah berfungsi tanpa alasan.
+14. Jalankan pemeriksaan dan testing setelah menyelesaikan task.
+15. Laporkan file yang diubah, dependensi baru, dan pekerjaan yang belum selesai.
+16. Jika menemukan konflik requirement atau perlu menyentuh file di luar ownership, hentikan perubahan terkait dan sampaikan masalahnya.
 
 ## 12.3. Parallel Development Rules
 
-Karena kedua developer menggunakan agent berbeda:
+Karena kedua developer menggunakan agent berbeda, gunakan aturan rinci dalam `docs/DEVELOPMENT_WORKFLOW.md`:
 
-- Setiap developer memiliki task yang jelas.
-- Jangan meminta dua agent mengerjakan file yang sama secara bersamaan.
-- Gunakan Git branch terpisah.
-- Integrasikan pekerjaan melalui pull request atau review.
-- Sepakati database dan API contract sebelum implementasi.
-- Jangan melakukan merge terhadap kode yang belum diperiksa.
+- Developer A (frontend) dan Developer B (backend) bekerja di branch `feature/frontend-mvp` dan `feature/backend-mvp`, masing-masing pada checkout/worktree terpisah.
+- Jangan pernah menjalankan dua coding agent pada checkout/branch yang sama atau memberi dua agent file yang overlap.
+- Sebelum coding, isi task handoff card: owner, branch, allowed/forbidden files, contract dependency, acceptance criteria, dan checks.
+- Sepakati API, schema, RLS, auth/config, dan dependency changes sebelum implementasi paralel.
+- Frontend menggunakan fixture sementara yang mengikuti kontrak persis; fixture tidak boleh menyamar sebagai backend nyata dan harus diganti saat endpoint siap.
+- Integrasi hanya melalui pull request dan review. `main` bukan branch untuk coding langsung.
 
-Contoh:
-
-```text
-main
-│
-├── feature/frontend-experience
-│
-├── feature/backend-ai
-│
-└── feature/integration
-```
-
-Hindari dua agent membuat asumsi sendiri tentang format data.
-
-Contohnya, frontend tidak boleh menganggap endpoint menghasilkan `translation`, sementara backend menghasilkan `translated_text`.
-
-Semua kontrak harus disepakati terlebih dahulu.
+Jika perubahan memerlukan file milik developer lain, ajukan perubahan dan tunggu handoff eksplisit; jangan langsung mengedit.
 
 ## 12.4. Task Completion Format
 

@@ -262,24 +262,22 @@ Never invent an API response structure independently.
 
 There are two developers:
 
-Developer A:
-Frontend & Product Experience.
+Developer A — Frontend (teammate):
+Owns user-facing locale routes, UI/components, onboarding/profile/feed/Goal Card presentation, i18n, responsive/accessibility behavior, API client, and PWA UX.
 
-Developer B:
-Backend & AI Infrastructure.
+Developer B — Backend (project owner):
+Owns Supabase, database/migrations/RLS, auth/session server integration, API routes/services/validation, and optional server-side Gemini translation.
 
-Each developer may use a different AI coding agent.
+The detailed file allowlist, shared-file decision process, task handoff card, branch/worktree protocol, and integration handshake live in `docs/DEVELOPMENT_WORKFLOW.md`. That document is authoritative; agent instructions must remain consistent with it.
 
-Therefore:
+- Each developer uses their own feature branch and separate Git worktree or clone for parallel coding.
+- Never run two coding agents against the same checkout or have two agents edit the same file concurrently.
+- Before agent edits, specify task, owner, branch, allowed paths, forbidden paths, contract dependency, acceptance criteria, and tests.
+- Shared API/schema/RLS/auth/config/dependency changes require agreement before implementation.
+- If an agent needs a file outside its ownership, it must stop and request a handoff; it must not make an unapproved cross-owner edit.
+- Use pull requests for integration. `main` is not a coding branch.
 
-- Respect assigned ownership.
-- Do not modify files owned by the other developer without coordination.
-- Do not independently change shared contracts.
-- Do not overwrite another developer's work.
-- Do not make assumptions about unfinished modules.
-- Communicate integration requirements clearly.
-
-If a task requires modifying another developer's module, explain the required change before implementing it.
+Do not overwrite another developer's work or make assumptions about unfinished modules.
 
 ## 12. GIT RULES
 
@@ -294,9 +292,11 @@ If a task requires modifying another developer's module, explain the required ch
 Suggested branches:
 
 - `main`
-- `feature/frontend-experience`
-- `feature/backend-ai`
-- `feature/integration`
+- `feature/frontend-mvp`
+- `feature/backend-mvp`
+- Optional focused follow-up branches; coordinate integration through reviewed pull requests.
+
+Use separate worktrees/clones for concurrent branches. Never switch or remove a worktree containing another developer's uncommitted changes. Inspect `git worktree list` before creating/reusing worktrees.
 
 ## 13. TESTING REQUIREMENTS
 
