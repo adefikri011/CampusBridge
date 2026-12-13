@@ -21,23 +21,23 @@ The MVP schema supports profiles/onboarding, discovery, Goal Cards, tags, and op
 | Column | Type | Constraints / purpose |
 |---|---|---|
 | `id` | `uuid` | Primary key, generated |
-| `name` | `text` | Required, non-empty |
+| `name` | `text` | Required, trimmed, 1–160 characters |
 | `country_code` | `text` | Required, two uppercase letters |
 | `website_url` | `text` | Optional valid URL |
 | `created_at` | `timestamptz` | Required, defaults to now |
 
-Use a maintained catalog; submitted names must not automatically become trusted institutions. University verification is not in MVP.
+Use the community-maintained Hipo university directory as the search source. Cache only returned search results automatically in Supabase; do not bulk-import the directory or accept client-created universities. Directory membership does not verify enrollment or institutional affiliation.
 
 ### `profiles`
 
 | Column | Type | Constraints / purpose |
 |---|---|---|
 | `id` | `uuid` | PK and FK to `auth.users(id)` with delete cascade |
-| `full_name` | `text` | Required, trimmed, bounded |
+| `full_name` | `text` | Required, trimmed, 1–80 characters |
 | `avatar_url` | `text` | Optional URL |
 | `university_id` | `uuid` | Required FK to `universities(id)` |
 | `country_code` | `text` | Required, two uppercase letters |
-| `bio` | `text` | Optional, bounded |
+| `bio` | `text` | Optional, at most 300 characters |
 | `interface_language` | `text` | Required; `id` or `en` for MVP |
 | `primary_language` | `text` | Required normalized language tag |
 | `onboarding_completed_at` | `timestamptz` | Nullable until onboarding completes |
@@ -51,7 +51,7 @@ Columns: `user_id uuid` FK to `profiles(id)` with cascade; `language_code text`;
 
 ### `tags`
 
-Columns: `id uuid` PK; `name text` required; `slug text` required and unique. Curated catalog; AI suggestions are not persisted automatically.
+Columns: `id uuid` PK; `name text` required, 1–60 characters; `slug text` required and unique. Curated catalog; AI suggestions are not persisted automatically.
 
 ### `profile_tags`
 
@@ -64,8 +64,8 @@ Columns: `profile_id uuid` FK to `profiles(id)` with cascade; `tag_id uuid` FK t
 | `id` | `uuid` | Primary key, generated |
 | `user_id` | `uuid` | Required FK to `profiles(id)` |
 | `university_id` | `uuid` | Required FK; copied from author's profile on server |
-| `title` | `text` | Required, trimmed, bounded |
-| `description` | `text` | Required, trimmed, bounded |
+| `title` | `text` | Required, trimmed, 1–120 characters |
+| `description` | `text` | Required, trimmed, 1–2000 characters |
 | `original_language` | `text` | Required normalized language tag |
 | `visibility` | `text` | Check: `public` or `university` |
 | `status` | `text` | Check: `open` or `closed`, defaults to `open` |
@@ -75,7 +75,7 @@ No `max_members` in MVP because join/capacity behavior is deferred. Server deriv
 
 ### `intent_tags`
 
-Columns: `intent_id uuid` FK to `intents(id)` with cascade; `tag_id uuid` FK to `tags(id)`. Composite primary key (`intent_id`, `tag_id`). Enforce a bounded tag count in server validation.
+Columns: `intent_id uuid` FK to `intents(id)` with cascade; `tag_id uuid` FK to `tags(id)`. Composite primary key (`intent_id`, `tag_id`). Server validation limits each Goal Card to 8 tags and each profile to 8 interests.
 
 ### `intent_translations`
 
@@ -96,6 +96,8 @@ Unique (`intent_id`, `language_code`). Source content remains only in `intents`.
 
 Create indexes for `profiles(university_id)`, `user_languages(language_code)`, `profile_tags(tag_id, profile_id)`, `intents(status, created_at DESC, id DESC)`, `intents(user_id, created_at DESC)`, `intents(university_id, status, created_at DESC)`, `intents(visibility, status, created_at DESC)`, and `intent_tags(tag_id, intent_id)`. The unique translation constraint indexes (`intent_id`, `language_code`).
 
+Profile rows are owner-readable through direct table access. Goal Card responses expose only the author's id, name, and avatar for cards the caller may read; they do not grant general access to other profile rows.
+
 Use foreign keys/check constraints for enum-like values. Add updated-at triggers only where updates are supported. Avoid indexes duplicating primary/unique indexes.
 
 ## 4. RLS and access matrix
@@ -104,7 +106,7 @@ Enable RLS on every table; service queries must also scope themselves.
 
 | Table | Read | Write |
 |---|---|---|
-| `universities` | Authenticated users read catalog | Trusted catalog maintenance only |
+| `universities` | Authenticated users read catalog | Server-only cache operation after validating public directory results |
 | `profiles` | Authenticated users read only minimal fields required for visible Goal Card authors | A user inserts/updates only their own row; no other user's row |
 | `user_languages` | Owner only | Owner only |
 | `tags` | Authenticated users read catalog | Trusted catalog maintenance only |
@@ -118,7 +120,7 @@ For university-only access, compare `intents.university_id` to the signed-in use
 ## 5. Migration and deletion policy
 
 - Keep schema and RLS policies in versioned SQL migrations; review policy changes as security-sensitive.
-- Seed catalog data idempotently and separately from user content.
+- Seed catalog data idempotently and separately from user content. The core migration seeds a small initial tag catalog; the maintained university catalog must be populated through trusted administration.
 - Deleting an auth user cascades their profile and authored cards/translations as configured; confirm retention policy before production.
 - Restrict deleting universities/tags referenced by content; prefer disabling catalog entries.
 - Test unauthorized reads/writes, cross-university reads, owner reads, and closed-card visibility with at least two users.

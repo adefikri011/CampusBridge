@@ -38,12 +38,12 @@
   transform: scale(0.975);
 }
 
-.phoneCanvas {
+.appCanvas {
   position: relative;
   width: 100%;
   min-width: 0;
   min-height: calc(100svh - 64px);
-  padding: 14px 0 32px;
+  padding: 0 0 32px;
   background: transparent;
 }
 
@@ -177,6 +177,21 @@
   font-size: 10px;
   font-weight: 750;
   cursor: pointer;
+}
+
+.localeSwitch button:disabled {
+  cursor: wait;
+  opacity: 0.65;
+}
+
+.languageSaveError {
+  display: block;
+  max-width: 190px;
+  margin-top: 5px;
+  color: #ffb6a8;
+  font-size: 10px;
+  line-height: 1.35;
+  text-align: right;
 }
 
 .localeSwitch button:focus-visible,
@@ -744,10 +759,6 @@
   display: none;
 }
 
-.homeIndicator {
-  display: none;
-}
-
 .backButton {
   display: grid;
   width: 40px;
@@ -812,6 +823,20 @@
   object-position: center 45%;
 }
 
+.profileHeroInitials {
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background:
+    radial-gradient(circle at 50% 35%, #344a37 0, #1d2b21 37%, #111915 78%);
+  color: #d8f39a;
+  font-size: clamp(42px, 12vw, 88px);
+  font-weight: 750;
+  letter-spacing: -0.07em;
+}
+
 .profileHeroShade {
   position: absolute;
   z-index: 1;
@@ -821,27 +846,6 @@
     linear-gradient(90deg, #0b100d40 0%, transparent 76%);
   backdrop-filter: blur(1.5px) saturate(0.9);
   pointer-events: none;
-}
-
-.profilePhotoEditHint {
-  position: absolute;
-  z-index: 2;
-  right: 13px;
-  bottom: 13px;
-  display: grid;
-  width: 36px;
-  height: 36px;
-  place-items: center;
-  border: 1px solid #d9ff7a66;
-  border-radius: 12px;
-  background: #101914df;
-  color: var(--lime);
-  pointer-events: none;
-}
-
-.profilePhotoEditHint svg {
-  width: 16px;
-  height: 16px;
 }
 
 .profileHero > :not(.profileHeroPhotoButton) {
@@ -1209,87 +1213,11 @@
   gap: 9px;
 }
 
-.editPhotoCard {
-  display: flex;
-  min-width: 0;
-  min-height: 77px;
-  align-items: center;
-  gap: 11px;
-  margin-bottom: 5px;
-  padding: 9px 11px;
-  border: 1px solid #34463a;
-  border-radius: 16px;
-  background: #142019;
-  color: var(--text);
-  text-align: left;
-  cursor: pointer;
-}
-
-.editPhotoCard:focus-visible,
 .profileActionClose:focus-visible,
 .profileActionButton:focus-visible,
 .editProfileSaveButton:focus-visible {
   outline: 2px solid var(--lime);
   outline-offset: 3px;
-}
-
-.editPhotoCard:disabled {
-  cursor: wait;
-  opacity: 0.72;
-}
-
-.editPhotoPreview {
-  position: relative;
-  width: 56px;
-  height: 56px;
-  flex: 0 0 56px;
-  overflow: hidden;
-  border: 1px solid #56664f;
-  border-radius: 14px;
-  background: #24352a;
-}
-
-.editPhotoPreview img {
-  object-fit: cover;
-}
-
-.editPhotoCopy {
-  display: flex;
-  min-width: 0;
-  flex: 1;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.editPhotoCopy strong {
-  font-size: 13px;
-  font-weight: 700;
-}
-
-.editPhotoCopy > span {
-  color: var(--lime);
-  font-size: 11px;
-  font-weight: 650;
-}
-
-.editPhotoIcon {
-  display: grid;
-  width: 34px;
-  height: 34px;
-  flex: 0 0 34px;
-  place-items: center;
-  border-radius: 11px;
-  background: #1d2b22;
-  color: var(--lime);
-}
-
-.editPhotoIcon svg {
-  width: 16px;
-  height: 16px;
-}
-
-.hiddenFileInput {
-  display: none;
 }
 
 .profileField {
@@ -1450,29 +1378,51 @@
   outline-offset: 2px;
 }
 
-.demoModeNotice,
 .photoError,
-.photoProcessing,
 .profileSaveNotice {
   margin: 0;
   font-size: 11px;
   line-height: 1.45;
 }
 
-.demoModeNotice {
-  padding: 9px 10px;
+.loadState {
+  width: min(520px, calc(100% - 32px));
+  margin: auto;
+  padding: 22px;
   border: 1px solid #34463a;
+  border-radius: 16px;
+  background: #111a14;
+  color: #d5e0d1;
+  font-size: 14px;
+  line-height: 1.5;
+  text-align: center;
+}
+
+.loadState p {
+  margin: 0;
+}
+
+.loadRetry {
+  min-height: 40px;
+  margin-top: 12px;
+  padding: 0 14px;
+  border: 1px solid #b7d77f;
   border-radius: 11px;
-  color: #c1ccbf;
-  background: #131c16;
+  background: #d8f39a;
+  color: #152018;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 750;
+  cursor: pointer;
+}
+
+.loadRetry:focus-visible {
+  outline: 2px solid #d8f39a;
+  outline-offset: 3px;
 }
 
 .photoError {
   color: #ffb6a8;
-}
-
-.photoProcessing {
-  color: #c9e991;
 }
 
 .editProfileSaveBar {
@@ -1680,17 +1630,22 @@
 
 .settingsAvatar {
   position: relative;
+  display: grid;
   width: 52px;
   height: 52px;
   flex: 0 0 52px;
+  place-items: center;
   overflow: hidden;
   border: 1px solid #718363;
   border-radius: 50%;
   background: #26372a;
 }
 
-.settingsAvatar img {
-  object-fit: cover;
+.settingsAvatar .avatar {
+  width: 100%;
+  height: 100%;
+  border: 0;
+  font-size: 15px;
 }
 
 .settingsProfileCopy,
@@ -3034,20 +2989,16 @@ button.settingsRow {
     display: none;
   }
 
-  .phoneCanvas {
+  .appCanvas {
     width: 100%;
-    max-width: 480px;
     min-height: 100svh;
     margin: 0 auto;
-    border: 1px solid #34393a;
-    border-radius: 42px;
     background:
       radial-gradient(ellipse at 82% 8%, #1b7c3d2c 0%, transparent 36%),
       radial-gradient(ellipse at 15% 68%, #698c3220 0%, transparent 40%),
       linear-gradient(160deg, #101812 0%, #111913 55%, #0c110e 100%);
-    box-shadow: inset 0 0 0 5px #0e1010;
-    padding: max(13px, env(safe-area-inset-top)) 22px
-      calc(105px + env(safe-area-inset-bottom));
+    padding: max(16px, env(safe-area-inset-top)) 22px
+      calc(88px + env(safe-area-inset-bottom));
   }
 
   .topBar {
@@ -3164,7 +3115,7 @@ button.settingsRow {
   .bottomNav {
     position: fixed;
     z-index: 5;
-    bottom: calc(37px + env(safe-area-inset-bottom));
+    bottom: max(16px, env(safe-area-inset-bottom));
     left: 50%;
     display: grid;
     width: min(410px, calc(100vw - 44px));
@@ -3222,19 +3173,6 @@ button.settingsRow {
   .bottomNav .navSelected {
     background: var(--lime);
     color: #172019;
-  }
-
-  .homeIndicator {
-    position: fixed;
-    z-index: 6;
-    bottom: calc(16px + env(safe-area-inset-bottom));
-    left: 50%;
-    display: block;
-    width: 108px;
-    height: 4px;
-    border-radius: 999px;
-    background: #f5f6f2;
-    transform: translateX(-50%);
   }
 
   .editProfileView {
@@ -3295,7 +3233,7 @@ button.settingsRow {
 
   .settingsLogoutBar {
     position: fixed;
-    bottom: calc(42px + env(safe-area-inset-bottom));
+    bottom: max(16px, env(safe-area-inset-bottom));
     left: 50%;
     width: min(410px, calc(100vw - 44px));
     margin: 0;
@@ -3304,7 +3242,7 @@ button.settingsRow {
 
   .editProfileSaveBar {
     position: fixed;
-    bottom: calc(44px + env(safe-area-inset-bottom));
+    bottom: max(16px, env(safe-area-inset-bottom));
     left: 50%;
     width: min(410px, calc(100vw - 44px));
     padding: 0;
@@ -3313,7 +3251,7 @@ button.settingsRow {
 }
 
 @media (max-width: 390px) {
-  .phoneCanvas {
+  .appCanvas {
     padding-right: 17px;
     padding-left: 17px;
   }

@@ -3,6 +3,7 @@
 import Image from "next/image";
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { useTranslations } from "next-intl";
+import { useRouter } from "next/navigation";
 import {
   demoCommunityPosts,
   demoStudents,
@@ -35,34 +36,16 @@ import {
 } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { useInterfaceLocale } from "@/components/locale-provider";
+import { GoalFeed } from "@/components/goals/goal-feed";
+import {
+  ApiRequestError,
+  getMyProfile,
+  saveMyProfile,
+} from "@/lib/api/client";
+import { createBrowserSupabaseClient } from "@/lib/supabase/client";
+import type { Goal } from "@/schemas/goal";
+import type { Profile, ProfileInput } from "@/schemas/profile";
 import styles from "./page.module.css";
-
-type Goal = {
-  id: string;
-  title: string;
-  description: string;
-  originalLanguage: string;
-  visibility: "public" | "university";
-  status: "open";
-  author: { id: string; fullName: string; avatarUrl: string | null };
-  university: { id: string; name: string; countryCode: string };
-  tags: { id: string; name: string; slug: string }[];
-  createdAt: string;
-  translation: null;
-};
-
-type ProfileData = {
-  id: string;
-  fullName: string;
-  username: string;
-  studyProgram: string;
-  bio: string;
-  university: string;
-  country: string;
-  primaryLanguage: string;
-  otherLanguages: string[];
-  interests: string[];
-};
 
 type CommunityMember = DemoStudent;
 
@@ -85,8 +68,33 @@ type LocalPost = {
 
 type PostDraft = Pick<LocalPost, "content" | "photo" | "location">;
 
-type EditableProfileField = "fullName" | "username" | "studyProgram" | "bio";
-type SettingsNotice = "privacy" | "help" | "logout";
+type EditableProfileField = "fullName" | "bio";
+type SettingsNotice = "privacy" | "help";
+
+function profileToInput(
+  profile: Profile,
+  interfaceLanguage = profile.interfaceLanguage,
+): ProfileInput | null {
+  const otherLanguages: ProfileInput["otherLanguages"] = [];
+  for (const language of profile.otherLanguages) {
+    if (!language.proficiencyLevel) return null;
+    otherLanguages.push({
+      languageCode: language.languageCode,
+      proficiencyLevel: language.proficiencyLevel,
+    });
+  }
+
+  return {
+    fullName: profile.fullName,
+    universityId: profile.university.id,
+    countryCode: profile.countryCode,
+    bio: profile.bio,
+    interfaceLanguage,
+    primaryLanguage: profile.primaryLanguage,
+    otherLanguages,
+    interestTagIds: profile.interests.map((interest) => interest.id),
+  };
+}
 
 const settingsNoticeMessages = {
   privacy: {
@@ -97,71 +105,7 @@ const settingsNoticeMessages = {
     title: "helpNoticeTitle",
     message: "helpNoticeMessage",
   },
-  logout: {
-    title: "logoutNoticeTitle",
-    message: "logoutNoticeMessage",
-  },
 } as const;
-
-// UI-only example records; fields follow GET /api/v1/goals in API_CONTRACTS.md.
-const demoGoals: Goal[] = [
-  {
-    id: "goal-english-study",
-    title: "Latihan bahasa Inggris bareng",
-    description:
-      "Cari teman buat latihan ngobrol santai dan saling bantu lebih percaya diri.",
-    originalLanguage: "id",
-    visibility: "public",
-    status: "open",
-    author: { id: "student-nara", fullName: "Nara Prameswari", avatarUrl: null },
-    university: {
-      id: "campus-ui",
-      name: "Universitas Indonesia",
-      countryCode: "ID",
-    },
-    tags: [
-      { id: "language-exchange", name: "Language Exchange", slug: "language-exchange" },
-      { id: "new-friends", name: "Teman Baru", slug: "teman-baru" },
-    ],
-    createdAt: "2026-12-13T05:00:00Z",
-    translation: null,
-  },
-  {
-    id: "goal-zine-club",
-    title: "Bikin zine kecil tentang hidup di kampus",
-    description:
-      "Aku lagi cari teman yang suka ilustrasi, foto, atau nulis untuk bikin zine bareng.",
-    originalLanguage: "id",
-    visibility: "public",
-    status: "open",
-    author: { id: "student-dimas", fullName: "Dimas Aditya", avatarUrl: null },
-    university: {
-      id: "campus-ugm",
-      name: "Universitas Gadjah Mada",
-      countryCode: "ID",
-    },
-    tags: [
-      { id: "design", name: "Desain", slug: "desain" },
-      { id: "creative", name: "Kreatif", slug: "kreatif" },
-    ],
-    createdAt: "2026-12-12T08:30:00Z",
-    translation: null,
-  },
-];
-
-// Username and study program are mock-only; the current profile API does not include them.
-const demoProfile: ProfileData = {
-  id: "student-nara",
-  fullName: "Nara Prameswari",
-  username: "@narapram",
-  studyProgram: "DKV ’23",
-  bio: "Anak desain yang suka bikin zine, motret, dan ngulik acara kampus.",
-  university: "Universitas Indonesia",
-  country: "Indonesia",
-  primaryLanguage: "Bahasa Indonesia",
-  otherLanguages: ["English"],
-  interests: ["Desain", "Fotografi", "Ekraf"],
-};
 
 const profileInterestGroups = [
   {
@@ -185,7 +129,6 @@ const profileInterestGroups = [
     interests: ["Olahraga", "Kuliner", "Kopi", "Volunteer", "Gaming"],
   },
 ] as const;
-
 const demoCommunity = demoStudents;
 
 const demoChatMessages: ChatMessage[] = [
@@ -259,7 +202,7 @@ function Avatar({
   name: string;
   small?: boolean;
   photoPosition?: string;
-  imageUrl?: string;
+  imageUrl?: string | null;
 }) {
   const initials = name
     .split(" ")
@@ -320,9 +263,7 @@ function ProfileActivityList({
               <Avatar
                 name={goal.author.fullName}
                 small
-                photoPosition={
-                  goal.author.id === demoProfile.id ? "7% 60%" : undefined
-                }
+                imageUrl={goal.author.avatarUrl}
               />
             </div>
             <div className={styles.profileActivityCopy}>
@@ -360,23 +301,40 @@ function ProfileActivityList({
   );
 }
 
-function LocaleSwitch() {
+function LocaleSwitch({
+  onChange,
+  pending,
+  error,
+}: {
+  onChange: (locale: "id" | "en") => void;
+  pending: boolean;
+  error: boolean;
+}) {
   const t = useTranslations("navigation");
-  const { locale, setLocale } = useInterfaceLocale();
+  const profileT = useTranslations("profile");
+  const { locale } = useInterfaceLocale();
 
   return (
-    <div className={styles.localeSwitch} role="group" aria-label={t("language")}>
+    <div>
+      <div className={styles.localeSwitch} role="group" aria-label={t("language")}>
       {(["id", "en"] as const).map((option) => (
         <button
           key={option}
           type="button"
           className={locale === option ? styles.localeSelected : ""}
           aria-pressed={locale === option}
-          onClick={() => setLocale(option)}
+          onClick={() => onChange(option)}
+          disabled={pending || locale === option}
         >
           {option.toUpperCase()}
         </button>
       ))}
+      </div>
+      {error && (
+        <span className={styles.languageSaveError} role="alert">
+          {profileT("languageSaveError")}
+        </span>
+      )}
     </div>
   );
 }
@@ -534,9 +492,13 @@ function CommunityPostCard({
 }
 
 function HomeView({
+  profile,
+  onGoalsChange,
   onSelectStudent,
   localPost,
 }: {
+  profile: Profile;
+  onGoalsChange: (goals: Goal[]) => void;
   onSelectStudent: (member: CommunityMember) => void;
   localPost: LocalPost | null;
 }) {
@@ -585,8 +547,15 @@ function HomeView({
             </button>
           ))}
         </div>
+        <p className={styles.communityFeedNotice}>
+          {t("demoCommunityNotice")}
+        </p>
       </section>
 
+      <GoalFeed
+        primaryLanguage={profile.primaryLanguage}
+        onGoalsChange={onGoalsChange}
+      />
       <section className={styles.communityFeed}>
         <div className={styles.sectionHeading}>
           <h2>{postT("activityFeedTitle")}</h2>
@@ -1033,7 +1002,7 @@ function CreatePostView({
   profilePhoto,
   onPublish,
 }: {
-  profile: ProfileData;
+  profile: Profile;
   profilePhoto: string;
   onPublish: (post: PostDraft) => void;
 }) {
@@ -1113,7 +1082,11 @@ function CreatePostView({
       <form className={styles.createPostForm} onSubmit={handleSubmit}>
         <div className={styles.createPostCard}>
           <div className={styles.createPostAuthor}>
-            <Avatar name={profile.fullName} small imageUrl={profilePhoto} />
+            <Avatar
+              name={profile.fullName}
+              small
+              imageUrl={profilePhoto || profile.avatarUrl}
+            />
             <span>
               <strong>{profile.fullName}</strong>
               <span>{t("campusCommunity")}</span>
@@ -1221,26 +1194,40 @@ function CreatePostView({
 function ProfileView({
   profile,
   profilePhoto,
+  goals,
+  profileSavedNotice,
   showDemoSavedNotice,
   onPhotoClick,
   selectedGoal,
   onSelectGoal,
 }: {
-  profile: ProfileData;
+  profile: Profile;
   profilePhoto: string;
+  goals: Goal[];
+  profileSavedNotice: boolean;
   showDemoSavedNotice: boolean;
   onPhotoClick: () => void;
   selectedGoal: string | null;
   onSelectGoal: (goalId: string) => void;
 }) {
   const t = useTranslations("profile");
-  const ownGoals = demoGoals.filter((goal) => goal.author.id === demoProfile.id);
+  const { locale } = useInterfaceLocale();
+  const ownGoals = goals.filter((goal) => goal.author.id === profile.id);
+  const countryName =
+    new Intl.DisplayNames([locale], { type: "region" }).of(profile.countryCode) ??
+    profile.countryCode;
+  const languageNames = new Intl.DisplayNames([locale], { type: "language" });
 
   return (
     <section className={styles.profileView}>
+      {profileSavedNotice && (
+        <p className={styles.profileSaveNotice} role="status">
+          {t("savedNotice")}
+        </p>
+      )}
       {showDemoSavedNotice && (
         <p className={styles.profileSaveNotice} role="status">
-          {t("demoSavedNotice")}
+          {t("demoProfileSaveNotice")}
         </p>
       )}
       <section className={styles.profileHero}>
@@ -1250,28 +1237,31 @@ function ProfileView({
           onClick={onPhotoClick}
           aria-label={t("openPhotoActions")}
         >
-          <Image
-            className={styles.profileHeroImage}
-            src={profilePhoto}
-            alt=""
-            fill
-            sizes="(max-width: 700px) calc(100vw - 44px), 780px"
-            unoptimized={profilePhoto.startsWith("data:")}
-          />
+          {profilePhoto || profile.avatarUrl ? (
+            <Image
+              className={styles.profileHeroImage}
+              src={profilePhoto || profile.avatarUrl || ""}
+              alt=""
+              fill
+              sizes="(max-width: 700px) calc(100vw - 44px), 780px"
+              unoptimized
+            />
+          ) : (
+            <span className={styles.profileHeroInitials} aria-hidden="true">
+              {profile.fullName
+                .split(" ")
+                .slice(0, 2)
+                .map((part) => part[0])
+                .join("")}
+            </span>
+          )}
           <span className={styles.profileHeroShade} aria-hidden="true" />
-          <span className={styles.profilePhotoEditHint} aria-hidden="true">
-            <Pencil />
-          </span>
         </button>
         <span className={styles.profileStatus}>{t("studentBadge")}</span>
         <h1>{profile.fullName}</h1>
         <p>
-          {profile.username} <span aria-hidden="true">·</span>{" "}
-          {profile.studyProgram}
-        </p>
-        <p>
-          {profile.university} <span aria-hidden="true">·</span>{" "}
-          {profile.country}
+          {profile.university.name} <span aria-hidden="true">·</span>{" "}
+          {countryName}
         </p>
       </section>
 
@@ -1282,21 +1272,21 @@ function ProfileView({
         <h2 className={styles.eyebrow} id="profile-about-title">
           {t("aboutTitle", { name: profile.fullName.split(" ")[0] })}
         </h2>
-        <p className={styles.bio}>{profile.bio}</p>
+        <p className={styles.bio}>{profile.bio || t("bioEmpty")}</p>
         <div className={styles.profileDetails}>
           <div>
-            <strong>{profile.university}</strong>
+            <strong>{profile.university.name}</strong>
             <span>{t("universityLabel")}</span>
           </div>
           <div>
-            <strong>{profile.country}</strong>
+            <strong>{countryName}</strong>
             <span>{t("countryLabel")}</span>
           </div>
           <div>
             <strong>
-              {[profile.primaryLanguage, ...profile.otherLanguages].join(
-                ", ",
-              )}
+              {[profile.primaryLanguage, ...profile.otherLanguages.map((item) => item.languageCode)]
+                .map((code) => languageNames.of(code) ?? code)
+                .join(", ")}
             </strong>
             <span>{t("languagesLabel")}</span>
           </div>
@@ -1319,9 +1309,9 @@ function ProfileView({
           {profile.interests.length ? (
             <div className={styles.profileInterestTags}>
               {profile.interests.map((interest) => (
-                <span className={styles.profileInterestTag} key={interest}>
+                <span className={styles.profileInterestTag} key={interest.id}>
                   <Sparkles aria-hidden="true" />
-                  {interest}
+                  {interest.name}
                 </span>
               ))}
             </div>
@@ -1353,15 +1343,21 @@ function EditProfileView({
   profilePhoto,
   photoError,
   isPhotoReading,
+  isSaving,
+  saveError,
+  selectedInterests,
   onProfileChange,
   onInterestsChange,
   onPhotoFileChange,
   onSubmit,
 }: {
-  profile: ProfileData;
+  profile: Profile;
   profilePhoto: string;
   photoError: string | null;
   isPhotoReading: boolean;
+  isSaving: boolean;
+  saveError: boolean;
+  selectedInterests: string[];
   onProfileChange: (field: EditableProfileField, value: string) => void;
   onInterestsChange: (interests: string[]) => void;
   onPhotoFileChange: (event: ChangeEvent<HTMLInputElement>) => void;
@@ -1372,9 +1368,9 @@ function EditProfileView({
 
   function toggleInterest(interest: string) {
     onInterestsChange(
-      profile.interests.includes(interest)
-        ? profile.interests.filter((selected) => selected !== interest)
-        : [...profile.interests, interest],
+      selectedInterests.includes(interest)
+        ? selectedInterests.filter((selected) => selected !== interest)
+        : [...selectedInterests, interest],
     );
   }
 
@@ -1395,13 +1391,23 @@ function EditProfileView({
           aria-label={t("changePhoto")}
         >
           <span className={styles.editPhotoPreview}>
-            <Image
-              src={profilePhoto}
-              alt=""
-              fill
-              sizes="58px"
-              unoptimized={profilePhoto.startsWith("data:")}
-            />
+            {profilePhoto ? (
+              <Image
+                src={profilePhoto}
+                alt=""
+                fill
+                sizes="58px"
+                unoptimized={profilePhoto.startsWith("data:")}
+              />
+            ) : (
+              <span className={styles.profileHeroInitials} aria-hidden="true">
+                {profile.fullName
+                  .split(" ")
+                  .slice(0, 2)
+                  .map((part) => part[0])
+                  .join("")}
+              </span>
+            )}
           </span>
           <span className={styles.editPhotoCopy}>
             <strong>{t("photoLabel")}</strong>
@@ -1446,39 +1452,12 @@ function EditProfileView({
           />
         </label>
         <label className={styles.profileField}>
-          <span>{t("usernameLabel")}</span>
-          <input
-            type="text"
-            name="username"
-            autoComplete="username"
-            maxLength={32}
-            required
-            value={profile.username}
-            onChange={(event) =>
-              onProfileChange("username", event.currentTarget.value)
-            }
-          />
-        </label>
-        <label className={styles.profileField}>
-          <span>{t("studyProgramLabel")}</span>
-          <input
-            type="text"
-            name="studyProgram"
-            maxLength={80}
-            required
-            value={profile.studyProgram}
-            onChange={(event) =>
-              onProfileChange("studyProgram", event.currentTarget.value)
-            }
-          />
-        </label>
-        <label className={styles.profileField}>
           <span>{t("bioLabel")}</span>
           <textarea
             name="bio"
             rows={3}
-            maxLength={280}
-            value={profile.bio}
+            maxLength={300}
+            value={profile.bio ?? ""}
             onChange={(event) =>
               onProfileChange("bio", event.currentTarget.value)
             }
@@ -1490,7 +1469,7 @@ function EditProfileView({
             <span>{t("interestsLabel")}</span>
             <span className={styles.interestPickerCount}>
               {t("selectedInterestsCount", {
-                count: profile.interests.length,
+                count: selectedInterests.length,
               })}
             </span>
           </legend>
@@ -1498,8 +1477,8 @@ function EditProfileView({
             {t("interestPickerDescription")}
           </p>
           <div className={styles.selectedInterestList}>
-            {profile.interests.length ? (
-              profile.interests.map((interest) => (
+            {selectedInterests.length ? (
+              selectedInterests.map((interest) => (
                 <button
                   className={styles.selectedInterestChip}
                   key={interest}
@@ -1523,7 +1502,7 @@ function EditProfileView({
                 <h3 className={styles.eyebrow}>{t(group.label)}</h3>
                 <div className={styles.interestOptionList}>
                   {group.interests.map((interest) => {
-                    const isSelected = profile.interests.includes(interest);
+                    const isSelected = selectedInterests.includes(interest);
 
                     return (
                       <button
@@ -1550,14 +1529,20 @@ function EditProfileView({
 
         <p className={styles.demoModeNotice}>{t("demoOnlyNotice")}</p>
 
+        {saveError && (
+          <p className={styles.photoError} role="alert">
+            {t("saveError")}
+          </p>
+        )}
+
         <div className={styles.editProfileSaveBar}>
           <button
             className={styles.editProfileSaveButton}
             type="submit"
-            disabled={isPhotoReading}
+            disabled={isSaving || isPhotoReading}
           >
             <Check aria-hidden="true" />
-            {t("saveChanges")}
+            {isSaving ? t("savingChanges") : t("saveChanges")}
           </button>
         </div>
       </form>
@@ -1569,15 +1554,21 @@ function SettingsView({
   profile,
   profilePhoto,
   notificationsEnabled,
+  profileSavedNotice,
+  isSigningOut,
+  signOutError,
   onEditProfile,
   onToggleNotifications,
   onPrivacyClick,
   onHelpClick,
   onLogoutClick,
 }: {
-  profile: ProfileData;
+  profile: Profile;
   profilePhoto: string;
   notificationsEnabled: boolean;
+  profileSavedNotice: boolean;
+  isSigningOut: boolean;
+  signOutError: boolean;
   onEditProfile: () => void;
   onToggleNotifications: () => void;
   onPrivacyClick: () => void;
@@ -1600,20 +1591,15 @@ function SettingsView({
         onClick={onEditProfile}
       >
         <span className={styles.settingsAvatar}>
-          <Image
-            src={profilePhoto}
-            alt=""
-            fill
-            sizes="52px"
-            unoptimized={profilePhoto.startsWith("data:")}
+          <Avatar
+            name={profile.fullName}
+            imageUrl={profilePhoto || profile.avatarUrl}
+            small
           />
         </span>
         <span className={styles.settingsProfileCopy}>
           <strong>{profile.fullName}</strong>
-          <span>
-            {profile.username} <span aria-hidden="true">·</span>{" "}
-            {profile.studyProgram}
-          </span>
+          <span>{profile.university.name}</span>
         </span>
         <ArrowRight aria-hidden="true" />
       </button>
@@ -1690,15 +1676,26 @@ function SettingsView({
         </div>
       </section>
 
+      {profileSavedNotice && (
+        <p className={styles.profileSaveNotice} role="status">
+          {t("savedNotice")}
+        </p>
+      )}
       <p className={styles.settingsDemoNotice}>{t("settingsDemoNotice")}</p>
+      {signOutError && (
+        <p className={styles.photoError} role="alert">
+          {t("logoutError")}
+        </p>
+      )}
       <div className={styles.settingsLogoutBar}>
         <button
           className={styles.settingsLogoutButton}
           type="button"
           onClick={onLogoutClick}
+          disabled={isSigningOut}
         >
           <LogOut aria-hidden="true" />
-          {t("logoutButton")}
+          {isSigningOut ? t("logoutPending") : t("logoutButton")}
         </button>
       </div>
     </section>
@@ -1711,8 +1708,9 @@ export default function Home() {
   const chatT = useTranslations("chat");
   const searchT = useTranslations("search");
   const postT = useTranslations("post");
-  const { locale } = useInterfaceLocale();
+  const { locale, setLocale } = useInterfaceLocale();
   const prefersReducedMotion = useReducedMotion();
+  const router = useRouter();
   const [activeView, setActiveView] = useState<
     | "home"
     | "profile"
@@ -1740,25 +1738,102 @@ export default function Home() {
     Record<string, ChatMessage[]>
   >({ "student-dimas": demoChatMessages });
   const [localPost, setLocalPost] = useState<LocalPost | null>(null);
-  const [profile, setProfile] = useState<ProfileData>(demoProfile);
-  const [profileDraft, setProfileDraft] = useState<ProfileData>(demoProfile);
-  const [profilePhoto, setProfilePhoto] = useState(
-    "/image/demo/profile-nara.jpg",
-  );
-  const [draftProfilePhoto, setDraftProfilePhoto] = useState(
-    "/image/demo/profile-nara.jpg",
-  );
+  const [profile, setProfile] = useState<Profile | null>(null);
+  const [profileDraft, setProfileDraft] = useState<Profile | null>(null);
+  const [goals, setGoals] = useState<Goal[]>([]);
+  const [profilePhoto, setProfilePhoto] = useState("");
+  const [draftProfilePhoto, setDraftProfilePhoto] = useState("");
+  const [photoError, setPhotoError] = useState<string | null>(null);
+  const [isPhotoReading, setIsPhotoReading] = useState(false);
+  const [showDemoSavedNotice, setShowDemoSavedNotice] = useState(false);
+  const [selectedInterests, setSelectedInterests] = useState<string[]>([]);
+  const [profileLoadState, setProfileLoadState] = useState<
+    "loading" | "ready" | "error"
+  >("loading");
+  const [profileRetry, setProfileRetry] = useState(0);
   const [isPhotoActionsOpen, setIsPhotoActionsOpen] = useState(false);
   const [settingsNotice, setSettingsNotice] = useState<SettingsNotice | null>(
     null,
   );
   const [notificationsEnabled, setNotificationsEnabled] = useState(true);
-  const [photoError, setPhotoError] = useState<string | null>(null);
-  const [isPhotoReading, setIsPhotoReading] = useState(false);
-  const [showDemoSavedNotice, setShowDemoSavedNotice] = useState(false);
+  const [profileSavedNotice, setProfileSavedNotice] = useState(false);
+  const [profileSaveError, setProfileSaveError] = useState(false);
+  const [isSavingProfile, setIsSavingProfile] = useState(false);
+  const [languageSaveError, setLanguageSaveError] = useState(false);
+  const [isSavingLanguage, setIsSavingLanguage] = useState(false);
+  const [signOutError, setSignOutError] = useState(false);
+  const [isSigningOut, setIsSigningOut] = useState(false);
   const photoActionsDialogRef = useRef<HTMLDialogElement>(null);
   const settingsNoticeDialogRef = useRef<HTMLDialogElement>(null);
   const photoReaderRef = useRef<FileReader | null>(null);
+
+  useEffect(() => {
+    let active = true;
+
+    async function loadProfile() {
+      setProfileLoadState("loading");
+      const supabase = createBrowserSupabaseClient();
+      if (!supabase) {
+        console.error("Supabase browser client is not configured.");
+        if (active) setProfileLoadState("error");
+        return;
+      }
+
+      try {
+        const { data, error } = await supabase.auth.getUser();
+        if (error?.name === "AuthSessionMissingError" || (!error && !data.user)) {
+          router.replace("/login");
+          return;
+        }
+        if (error) throw error;
+        if (!data.user) {
+          router.replace("/login");
+          return;
+        }
+
+        const result = await getMyProfile();
+        if (!result.profile.onboardingCompletedAt) {
+          router.replace("/onboarding");
+          return;
+        }
+        if (!active) return;
+
+        setProfile(result.profile);
+        setProfileDraft(result.profile);
+        setProfilePhoto(result.profile.avatarUrl ?? "");
+        setDraftProfilePhoto(result.profile.avatarUrl ?? "");
+        setSelectedInterests(result.profile.interests.map((interest) => interest.name));
+        setLocale(result.profile.interfaceLanguage);
+        setProfileLoadState("ready");
+      } catch (error) {
+        if (!active) return;
+        if (error instanceof ApiRequestError && error.status === 401) {
+          router.replace("/login");
+          return;
+        }
+        if (error instanceof ApiRequestError && error.code === "PROFILE_NOT_FOUND") {
+          router.replace("/onboarding");
+          return;
+        }
+        console.error("Could not load the signed-in profile", error);
+        setProfileLoadState("error");
+      }
+    }
+
+    void loadProfile();
+    return () => {
+      active = false;
+    };
+  }, [profileRetry, router, setLocale]);
+
+  useEffect(
+    () => () => {
+      if (photoReaderRef.current?.readyState === FileReader.LOADING) {
+        photoReaderRef.current.abort();
+      }
+    },
+    [],
+  );
 
   useEffect(() => {
     const dialog = photoActionsDialogRef.current;
@@ -1786,21 +1861,53 @@ export default function Home() {
     };
   }, [settingsNotice]);
 
-  useEffect(
-    () => () => {
-      if (photoReaderRef.current?.readyState === FileReader.LOADING) {
-        photoReaderRef.current.abort();
-      }
-    },
-    [],
-  );
+  if (profileLoadState === "loading") {
+    return (
+      <main className={styles.appShell}>
+        <div className={styles.appCanvas}>
+          <p className={styles.loadState} role="status">
+            {profileT("profileLoading")}
+          </p>
+        </div>
+      </main>
+    );
+  }
+
+  if (profileLoadState === "error" || !profile) {
+    return (
+      <main className={styles.appShell}>
+        <div className={styles.appCanvas}>
+          <div className={styles.loadState} role="alert">
+            <p>{profileT("profileLoadError")}</p>
+            <button
+              className={styles.loadRetry}
+              type="button"
+              onClick={() => {
+                setProfileLoadState("loading");
+                setProfileRetry((attempt) => attempt + 1);
+              }}
+            >
+              {profileT("retry")}
+            </button>
+          </div>
+        </div>
+      </main>
+    );
+  }
+
+  const signedInProfile = profile;
 
   function beginProfileEdit(returnView: "profile" | "settings" = "profile") {
     setProfileEditReturnView(returnView);
-    setProfileDraft({ ...profile });
+    setProfileDraft(signedInProfile);
     setDraftProfilePhoto(profilePhoto);
+    setSelectedInterests(
+      signedInProfile.interests.map((interest) => interest.name),
+    );
     setPhotoError(null);
     setShowDemoSavedNotice(false);
+    setProfileSaveError(false);
+    setProfileSavedNotice(false);
     setActiveView("edit-profile");
     photoActionsDialogRef.current?.close();
   }
@@ -1811,17 +1918,21 @@ export default function Home() {
     }
     setIsPhotoReading(false);
     setPhotoError(null);
-    setProfileDraft({ ...profile });
+    setProfileSaveError(false);
+    setProfileDraft(signedInProfile);
     setDraftProfilePhoto(profilePhoto);
+    setSelectedInterests(
+      signedInProfile.interests.map((interest) => interest.name),
+    );
     setActiveView(profileEditReturnView);
   }
 
   function handleProfileChange(field: EditableProfileField, value: string) {
-    setProfileDraft((current) => ({ ...current, [field]: value }));
+    setProfileDraft((current) => (current ? { ...current, [field]: value } : current));
   }
 
   function handleInterestsChange(interests: string[]) {
-    setProfileDraft((current) => ({ ...current, interests }));
+    setSelectedInterests(interests);
   }
 
   function handlePhotoFileChange(event: ChangeEvent<HTMLInputElement>) {
@@ -1875,18 +1986,47 @@ export default function Home() {
     reader.readAsDataURL(file);
   }
 
-  function saveProfile(event: FormEvent<HTMLFormElement>) {
+  async function saveProfile(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setProfile({
-      ...profileDraft,
-      fullName: profileDraft.fullName.trim(),
-      username: profileDraft.username.trim(),
-      studyProgram: profileDraft.studyProgram.trim(),
-      bio: profileDraft.bio.trim(),
-    });
-    setProfilePhoto(draftProfilePhoto);
-    setShowDemoSavedNotice(true);
-    setActiveView(profileEditReturnView);
+    if (!profileDraft) return;
+    const input = profileToInput(profileDraft);
+    if (!input) {
+      console.error("Profile has a language without a proficiency level.");
+      setProfileSaveError(true);
+      return;
+    }
+
+    setIsSavingProfile(true);
+    setProfileSaveError(false);
+    try {
+      const result = await saveMyProfile(input);
+      setProfile(result.profile);
+      setProfileDraft(result.profile);
+      setProfilePhoto(draftProfilePhoto);
+      setShowDemoSavedNotice(
+        draftProfilePhoto !== profilePhoto ||
+          JSON.stringify(selectedInterests) !==
+            JSON.stringify(
+              result.profile.interests.map((interest) => interest.name),
+            ),
+      );
+      setProfileSavedNotice(true);
+      setActiveView(profileEditReturnView);
+    } catch (error) {
+      console.error("Could not save the signed-in profile", error);
+      if (error instanceof ApiRequestError && error.status === 401) {
+        router.replace("/login");
+      } else if (
+        error instanceof ApiRequestError &&
+        error.code === "PROFILE_NOT_FOUND"
+      ) {
+        router.replace("/onboarding");
+      } else {
+        setProfileSaveError(true);
+      }
+    } finally {
+      setIsSavingProfile(false);
+    }
   }
 
   function openSettings() {
@@ -1894,11 +2034,64 @@ export default function Home() {
     photoActionsDialogRef.current?.close();
   }
 
+  async function changeInterfaceLanguage(nextLocale: "id" | "en") {
+    setIsSavingLanguage(true);
+    setLanguageSaveError(false);
+    const input = profileToInput(signedInProfile, nextLocale);
+    if (!input) {
+      console.error("Profile has a language without a proficiency level.");
+      setLanguageSaveError(true);
+      setIsSavingLanguage(false);
+      return;
+    }
+
+    try {
+      const result = await saveMyProfile(input);
+      setProfile(result.profile);
+      setProfileDraft((current) =>
+        current ? { ...current, interfaceLanguage: nextLocale } : current,
+      );
+      setLocale(nextLocale);
+    } catch (error) {
+      console.error("Could not save interface language", error);
+      if (error instanceof ApiRequestError && error.status === 401) {
+        router.replace("/login");
+      } else if (
+        error instanceof ApiRequestError &&
+        error.code === "PROFILE_NOT_FOUND"
+      ) {
+        router.replace("/onboarding");
+      } else {
+        setLanguageSaveError(true);
+      }
+    } finally {
+      setIsSavingLanguage(false);
+    }
+  }
+
+  async function signOut() {
+    setIsSigningOut(true);
+    setSignOutError(false);
+    try {
+      const supabase = createBrowserSupabaseClient();
+      if (!supabase) throw new Error("Supabase browser client is not configured.");
+      const { error } = await supabase.auth.signOut();
+      if (error) throw error;
+      router.replace("/login");
+      router.refresh();
+    } catch (error) {
+      console.error("Could not sign out", error);
+      setSignOutError(true);
+    } finally {
+      setIsSigningOut(false);
+    }
+  }
+
   function openCommunityProfile(
     member: CommunityMember,
     returnView: "home" | "search" = "home",
   ) {
-    if (member.id === profile.id) {
+    if (member.id === signedInProfile.id) {
       setActiveView("profile");
       return;
     }
@@ -1944,8 +2137,8 @@ export default function Home() {
     setLocalPost({
       ...post,
       id: `demo-post-${Date.now()}`,
-      authorName: profile.fullName,
-      authorPhoto: profilePhoto,
+      authorName: signedInProfile.fullName,
+      authorPhoto: signedInProfile.avatarUrl ?? "",
     });
     setActiveView("home");
   }
@@ -2003,7 +2196,7 @@ export default function Home() {
       </aside>
 
       <div
-        className={`${styles.phoneCanvas} ${activeView === "chat-room" ? styles.chatCanvas : ""}`}
+        className={`${styles.appCanvas} ${activeView === "chat-room" ? styles.chatCanvas : ""}`}
       >
         <header
           className={`${styles.topBar} ${activeView === "profile" ? styles.profileTopBar : ""} ${activeView === "edit-profile" || activeView === "settings" || activeView === "student-profile" || activeView === "chat-room" || activeView === "create-post" ? styles.editTopBar : ""} ${activeView === "chat-room" ? styles.chatRoomTopBar : ""}`}
@@ -2095,7 +2288,11 @@ export default function Home() {
                 </span>
               </div>
               <div className={styles.topActions}>
-                <LocaleSwitch />
+                <LocaleSwitch
+                  onChange={changeInterfaceLanguage}
+                  pending={isSavingLanguage || isSavingProfile}
+                  error={languageSaveError}
+                />
               </div>
             </>
           ) : (
@@ -2115,7 +2312,11 @@ export default function Home() {
                 {(activeView === "profile" ||
                   activeView === "chats" ||
                   activeView === "search") && (
-                  <LocaleSwitch />
+                  <LocaleSwitch
+                    onChange={changeInterfaceLanguage}
+                    pending={isSavingLanguage || isSavingProfile}
+                    error={languageSaveError}
+                  />
                 )}
                 {activeView === "home" ? (
                   <button
@@ -2127,7 +2328,7 @@ export default function Home() {
                     <Avatar
                       name={profile.fullName}
                       small
-                      imageUrl={profilePhoto}
+                      imageUrl={profilePhoto || profile.avatarUrl}
                     />
                     <span className={styles.profileOnlineDot} />
                   </button>
@@ -2166,7 +2367,9 @@ export default function Home() {
           >
             {activeView === "home" ? (
               <HomeView
-                onSelectStudent={openCommunityProfile}
+                profile={profile}
+                onGoalsChange={setGoals}
+                onSelectStudent={(member) => openCommunityProfile(member, "home")}
                 localPost={localPost}
               />
             ) : activeView === "search" ? (
@@ -2202,6 +2405,8 @@ export default function Home() {
               <ProfileView
                 profile={profile}
                 profilePhoto={profilePhoto}
+                goals={goals}
+                profileSavedNotice={profileSavedNotice}
                 showDemoSavedNotice={showDemoSavedNotice}
                 onPhotoClick={() => setIsPhotoActionsOpen(true)}
                 selectedGoal={selectedGoal}
@@ -2226,20 +2431,26 @@ export default function Home() {
                 profile={profile}
                 profilePhoto={profilePhoto}
                 notificationsEnabled={notificationsEnabled}
+                profileSavedNotice={profileSavedNotice}
+                isSigningOut={isSigningOut}
+                signOutError={signOutError}
                 onEditProfile={() => beginProfileEdit("settings")}
                 onToggleNotifications={() =>
                   setNotificationsEnabled((enabled) => !enabled)
                 }
                 onPrivacyClick={() => setSettingsNotice("privacy")}
                 onHelpClick={() => setSettingsNotice("help")}
-                onLogoutClick={() => setSettingsNotice("logout")}
+                onLogoutClick={signOut}
               />
             ) : (
               <EditProfileView
-                profile={profileDraft}
+                profile={profileDraft ?? profile}
                 profilePhoto={draftProfilePhoto}
                 photoError={photoError}
                 isPhotoReading={isPhotoReading}
+                isSaving={isSavingProfile}
+                saveError={profileSaveError}
+                selectedInterests={selectedInterests}
                 onProfileChange={handleProfileChange}
                 onInterestsChange={handleInterestsChange}
                 onPhotoFileChange={handlePhotoFileChange}
@@ -2307,9 +2518,6 @@ export default function Home() {
             </button>
           </nav>
         )}
-        <div className={styles.homeIndicator} aria-hidden="true">
-          <span />
-        </div>
 
         {isPhotoActionsOpen && (
           <dialog

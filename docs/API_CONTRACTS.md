@@ -12,7 +12,8 @@ Supabase Auth handles signup, login, OAuth configuration, session refresh, and l
 - Use the authenticated Supabase session and RLS for data access.
 - Return only fields needed by the UI; never return secrets, tokens, profile emails, or stack traces.
 - Use ISO-8601 UTC timestamps.
-- Bound text lengths, list sizes, query length, and page size; publish exact field limits in shared validation schemas before implementation.
+- Enforce these shared limits in request schemas and database constraints where applicable: `fullName` 1–80 characters, `bio` at most 300, Goal Card `title` 1–120, `description` 1–2000, `q` at most 100, at most 10 other languages, and at most 8 interests/tags per profile or Goal Card.
+- Language codes use normalized lowercase BCP 47 tags. Country codes use uppercase ISO 3166-1 alpha-2 codes.
 - Feed pagination uses an opaque cursor derived from (`created_at`, `id`) in stable descending order. Default page size 20; maximum 50.
 - Mutations are never retried automatically by the service worker. Client retry is explicit and safe.
 
@@ -91,13 +92,19 @@ Creates or replaces the current user's onboarding profile. The authenticated ide
 
 ## 4. `GET /api/v1/universities`
 
-Authenticated read-only catalog lookup.
+Authenticated university search backed by the public [Hipo university directory](https://github.com/Hipo/university-domains-list). Search results are validated and cached automatically in Supabase; the full directory is not imported.
 
-Query: optional bounded `q`, optional `limit` (default 20, maximum 50).
+Query: optional `q` (2–100 characters), optional `limit` (default 20, maximum 50). Without `q`, returns previously cached entries. The API requires the server-only `SUPABASE_SERVICE_ROLE_KEY` to cache search results; the key is never sent to clients. Directory failures return `503` rather than silently switching to an incomplete catalog.
 
-**Response `200`:** `{ "items": [{ "id": "uuid", "name": "Example University", "countryCode": "ID" }] }`. Client-created universities are not supported.
+**Response `200`:** `{ "items": [{ "id": "uuid", "name": "Example University", "countryCode": "ID" }] }`. Client-created universities are not supported. This directory is community-maintained and does not verify enrollment or institutional affiliation.
 
-## 5. `GET /api/v1/goals`
+## 5. `GET /api/v1/tags`
+
+Authenticated read-only catalog lookup for onboarding interests and Goal Card tags.
+
+**Response `200`:** `{ "items": [{ "id": "uuid", "name": "Language Exchange", "slug": "language-exchange" }] }`. Clients cannot create or modify catalog tags.
+
+## 6. `GET /api/v1/goals`
 
 Lists visible, open Goal Cards in descending creation order.
 
@@ -126,7 +133,7 @@ Query: optional `cursor`, optional `limit`; optional `visibility=public|universi
 
 Return original content by default. Attach a stored translation only when a requested target language is agreed in the UI contract. Empty feed returns `200` with `items: []`.
 
-## 6. `POST /api/v1/goals`
+## 7. `POST /api/v1/goals`
 
 Creates an open Goal Card; requires authentication and completed profile.
 
@@ -146,19 +153,19 @@ Server derives `userId` and `universityId` from session/profile; reject either f
 
 **Response `201`:** `{ "goal": { ... } }` using the Goal Card shape above.
 
-## 7. `GET /api/v1/goals/{goalId}`
+## 8. `GET /api/v1/goals/{goalId}`
 
 Returns one card only if visible to the caller. Inaccessible and nonexistent records both return `404`.
 
 **Response `200`:** `{ "goal": { ... } }`.
 
-## 8. `PATCH /api/v1/goals/{goalId}` (optional)
+## 9. `PATCH /api/v1/goals/{goalId}` (optional)
 
 Owner-only update to title, description, original language, visibility, tags, or status=`closed`; never allow changing owner/university IDs.
 
 Request is a partial object with at least one editable field. Response `200`: `{ "goal": { ... } }`. If editing is not implemented, omit this endpoint and expose no edit UI.
 
-## 9. `POST /api/v1/translations` (optional P1)
+## 10. `POST /api/v1/translations` (optional P1)
 
 Requires authentication and a Goal Card visible to caller.
 
@@ -187,7 +194,7 @@ Server loads source text by `goalId`, validates visibility, checks cache, and ca
 
 On provider failure return `503` (`TRANSLATION_UNAVAILABLE`); quota/rate limit returns `429` (`RATE_LIMITED`). UI keeps original text and offers retry. Never fabricate a translation or store malformed output.
 
-## 10. Authorization invariants
+## 11. Authorization invariants
 
 - Feed/detail visibility is enforced by RLS; public means authenticated CampusBridge users, not anonymous internet access, unless privacy policy changes.
 - University-only access requires a profile whose university matches the card.
@@ -195,6 +202,6 @@ On provider failure return `503` (`TRANSLATION_UNAVAILABLE`); quota/rate limit r
 - Translation access is no broader than access to the source card.
 - `404` for inaccessible content must not reveal that the private record exists.
 
-## 11. Deferred endpoints
+## 12. Deferred endpoints
 
 Do not expose join, matching, chat, report/block, notification, or cultural-context endpoints until feature scope and security contracts are approved.
