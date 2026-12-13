@@ -85,24 +85,22 @@ Mahasiswa yang ingin membuat kelompok diskusi, aktivitas belajar, atau pertukara
 
 ## 4.1. MVP Features — Must Have
 
-Fitur yang harus berfungsi untuk demonstrasi hackathon:
+Fitur yang harus berfungsi untuk demonstrasi hackathon, berdasarkan scope MVP yang disepakati:
 
-1. Authentication.
-2. User Profile.
-3. University Selection.
-4. Language Preferences.
-5. Multilingual Website Interface.
-6. Discovery Feed.
-7. Create Goal Card.
-8. Join Goal Card.
-9. Smart Matching.
-10. Gemini Translation.
-11. Cultural Context Assistant.
-12. Group Chat.
-13. Report and Block.
+1. Authentication dan sesi pengguna.
+2. Onboarding profil, pilihan universitas, negara, bahasa, dan minat.
+3. Interface Bahasa Indonesia dan English.
+4. Discovery feed untuk Goal Cards yang dapat diakses pengguna.
+5. Membuat, melihat, dan mengelola Goal Card milik sendiri.
+6. Visibilitas public dan university-only yang ditegakkan oleh backend/database.
+7. Teks asli selalu tersedia. Terjemahan bersifat opsional dan kegagalannya tidak boleh menghalangi pembuatan atau pembacaan konten asli.
+8. Responsive web app yang dapat dipasang sebagai PWA, dengan offline app shell/fallback yang aman. Data pengguna dan operasi tulis tetap membutuhkan koneksi.
 
-## 4.2. Additional Features — If Time Allows
+## 4.2. P1 — Additional Features If Time Allows
 
+- Terjemahan Goal Card melalui Gemini dan catatan konteks budaya.
+- Join Goal Card serta aturan kapasitas anggota.
+- Rekomendasi sederhana yang deterministik.
 - AI Conversation Starter.
 - Match Explanation.
 - Activity Planner.
@@ -110,15 +108,18 @@ Fitur yang harus berfungsi untuk demonstrasi hackathon:
 - Community Events.
 - Connection Journey.
 
-## 4.3. Future Development
+## 4.3. P2 / Future Development
 
+- Group chat dan Supabase Realtime.
+- Report and Block serta alur moderasi.
+- Push notifications dan background sync.
 - Dukungan banyak bahasa secara lebih luas.
 - Verifikasi universitas.
 - Federasi komunitas antaruniversitas.
 - Moderasi berbasis AI yang lebih lengkap.
-- Notifikasi.
 - Personalization dan rekomendasi lebih lanjut.
 - Analitik aktivitas komunitas.
+- Offline creation/queued writes.
 
 ## 4.4. Out of Scope for MVP
 
@@ -129,6 +130,7 @@ Fitur yang harus berfungsi untuk demonstrasi hackathon:
 - Sistem followers yang kompleks.
 - Algoritma rekomendasi berbasis machine learning khusus.
 - Integrasi resmi dengan sistem akademik universitas.
+- Caching konten privat atau Goal Card untuk dibaca offline.
 
 ---
 
@@ -266,9 +268,9 @@ Goal Card hanya dapat ditemukan oleh pengguna dari universitas yang sama.
 
 Pengaturan visibilitas harus diterapkan pada query backend, bukan hanya menyembunyikan konten di frontend.
 
-## 5.7. Discovery & Smart Matching
+## 5.7. Discovery & Smart Matching (matching deferred to P1)
 
-CampusBridge menyediakan rekomendasi berdasarkan kesamaan:
+Discovery Feed menampilkan Goal Cards yang dapat diakses pengguna. Jika matching dikerjakan sebagai P1, rekomendasi dapat mempertimbangkan kesamaan:
 
 - Tujuan.
 - Minat.
@@ -276,7 +278,7 @@ CampusBridge menyediakan rekomendasi berdasarkan kesamaan:
 - Preferensi bahasa.
 - Universitas dan visibilitas.
 
-Matching MVP menggunakan sistem deterministik berbasis aturan dan skor sederhana.
+Jika disetujui dan dikerjakan sebagai P1, matching menggunakan sistem deterministik berbasis aturan dan skor sederhana. Matching bukan bagian dari acceptance criteria MVP saat ini.
 
 Contoh:
 
@@ -294,7 +296,7 @@ Keduanya memiliki kesamaan minat dan berpotensi direkomendasikan.
 
 Gemini tidak boleh menentukan siapa yang boleh bergabung atau mengambil keputusan otorisasi.
 
-## 5.8. Join Goal Card
+## 5.8. Join Goal Card (P1 — deferred)
 
 Pengguna dapat membuka detail Goal Card dan bergabung ke kelompok.
 
@@ -306,11 +308,9 @@ Ketentuan:
 - Pengguna harus memenuhi aturan visibilitas.
 - Anggota yang bergabung mendapatkan akses ke ruang kelompok terkait.
 
-## 5.9. Group Chat
+## 5.9. Group Chat (P2 — deferred)
 
-Setiap Goal Card dapat memiliki satu ruang kelompok.
-
-Fitur MVP:
+Jika dikembangkan setelah MVP, setiap Goal Card dapat memiliki satu ruang kelompok. Fitur yang perlu dirancang:
 
 - Mengirim pesan teks.
 - Menampilkan identitas pengirim.
@@ -323,7 +323,7 @@ Fitur MVP:
 
 Gunakan Supabase Realtime untuk memperbarui percakapan.
 
-## 5.10. Gemini Translation & Context
+## 5.10. Gemini Translation & Context (optional P1)
 
 Gemini digunakan untuk membantu komunikasi lintas bahasa.
 
@@ -348,7 +348,7 @@ Pengguna tetap dapat melihat teks asli.
 
 Terjemahan yang sudah tersedia sebaiknya disimpan dan digunakan kembali agar tidak mengirim permintaan Gemini berulang kali.
 
-## 5.11. Cultural Context Assistant
+## 5.11. Cultural Context Assistant (P1 — optional)
 
 Pengguna dapat meminta penjelasan terhadap istilah atau ungkapan yang sulit dipahami.
 
@@ -360,7 +360,7 @@ Penjelasan: "Nongkrong" merupakan ungkapan informal bahasa Indonesia untuk berku
 
 Fitur ini membantu pengguna memahami konteks, bukan sekadar arti literal.
 
-## 5.12. Report & Block
+## 5.12. Report & Block (P2 — deferred)
 
 Pengguna dapat:
 
@@ -372,6 +372,20 @@ Pengguna dapat:
 Laporan disimpan untuk ditinjau.
 
 Pengguna yang diblokir tidak boleh menghubungi atau berinteraksi dengan pemblokir melalui fitur yang dibatasi oleh sistem.
+
+## 5.13. Progressive Web App (PWA)
+
+CampusBridge harus tetap berfungsi sebagai website responsif dan dapat dipasang sebagai aplikasi dari browser yang mendukung instalasi.
+
+Persyaratan MVP:
+
+- Web app manifest dengan nama aplikasi, ikon yang sesuai, start URL, warna tema, dan mode standalone.
+- Service worker hanya menyimpan app shell dan asset statis yang versioned; cache memiliki batas serta strategi pembaruan/pembersihan.
+- Sediakan offline fallback yang membedakan gangguan koneksi dari feed kosong.
+- Jangan cache respons API, sesi/auth, halaman berisi data pengguna, Goal Cards, atau terjemahan di service worker.
+- Saat offline, pengalaman terbatas pada shell/fallback dan konten UI yang masih ada di memori. Feed, autentikasi, dan semua mutasi membutuhkan koneksi.
+- Tidak ada push notification, background sync, atau antrean write offline pada MVP.
+- Instalasi bersifat opsional; aplikasi harus tetap nyaman digunakan tanpa memasang PWA.
 
 ---
 
@@ -400,19 +414,7 @@ CampusBridge
     │   ├── Recent Posts
     │   └── Community Highlights
     │
-    ├── Explore
-    │   ├── Goal Cards
-    │   ├── Universities
-    │   └── Categories
-    │
     ├── Create Goal
-    │
-    ├── Messages
-    │   ├── Group List
-    │   └── Group Chat
-    │
-    ├── Activities
-    │
     ├── Profile
     │
     └── Settings
@@ -423,6 +425,7 @@ CampusBridge
 ```
 
 Menu Activities dapat disiapkan sebagai bagian pengembangan lanjutan jika belum memungkinkan untuk implementasi MVP.
+Explore, Messages, Activities, dan fitur lain yang belum masuk MVP tidak boleh ditampilkan sebagai fitur aktif sebelum benar-benar tersedia.
 
 ---
 
@@ -501,37 +504,21 @@ Mobile:
 | Internationalization | next-intl |
 | Deployment | Vercel |
 | Version Control | GitHub |
+| PWA | Web App Manifest + service worker; implementation choice follows the actual Next.js setup |
 
 Stack ini menjadi rekomendasi awal. Jangan menambahkan library baru tanpa alasan yang jelas.
 
 ## 8.2. Architecture Overview
 
 ```text
-                 USER
-                   |
-                   v
-             NEXT.JS APP
-                   |
-       +-----------+-----------+
-       |           |           |
-       v           v           v
-   Frontend     Server      i18n Layer
-   Components   Actions     next-intl
-                   |
-          +--------+--------+
-          |                 |
-          v                 v
-      SUPABASE           GEMINI API
-          |                 |
-    +-----+------+          |
-    |     |      |          |
-    v     v      v          v
-   Auth  DB   Realtime   AI Processing
-    |     |      |          |
-    +-----+------+----------+
-                   |
-                   v
-             USER RESPONSE
+Browser / installed PWA
+  ├─ Next.js UI (locale routes, server-rendered pages, client interactions)
+  ├─ Service worker (app shell and static assets only)
+  └─ HTTPS
+       ├─ Next.js Route Handlers / server services
+       │    ├─ Supabase Auth + PostgreSQL (user-scoped session)
+       │    └─ Gemini API (server-only, optional translation)
+       └─ Supabase Auth endpoints (official client/SSR integration)
 ```
 
 ## 8.3. Important Architecture Rules
@@ -546,6 +533,8 @@ Stack ini menjadi rekomendasi awal. Jangan menambahkan library baru tanpa alasan
 - Jangan mencampur UI, business logic, dan database query dalam satu file besar.
 - Gunakan komponen reusable.
 - Hindari hardcoding data yang seharusnya berasal dari database.
+- Service worker hanya boleh cache app shell dan asset statis; jangan cache API/auth atau konten pengguna.
+- Offline mode tidak boleh mengantrekan mutasi atau memberi kesan bahwa data privat tersedia offline.
 
 ## 8.4. Gemini Integration
 
@@ -574,7 +563,9 @@ Gunakan model Gemini yang tersedia dan sesuai kebutuhan serta kuota API pada saa
 
 Database menggunakan Supabase PostgreSQL.
 
-Tabel utama yang direkomendasikan:
+Status tabel harus mengikuti scope. `profiles`, `universities`, `user_languages`, `tags`, `profile_tags`, `intents`, `intent_tags`, dan `intent_translations` mendukung MVP. `rooms`, `room_members`, `messages`, `message_translations`, `reports`, dan `blocks` adalah rancangan untuk fitur P2, bukan kewajiban migrasi MVP. Definisi implementasi, constraint, index, dan RLS terdapat di `docs/DATABASE_SCHEMA.md`.
+
+Tabel yang dipertimbangkan untuk MVP:
 
 ## 9.1. profiles
 
@@ -667,7 +658,7 @@ name
 slug
 ```
 
-## 9.8. rooms
+## 9.8. rooms (P2 — deferred)
 
 Menyimpan ruang kelompok.
 
@@ -678,7 +669,7 @@ name
 created_at
 ```
 
-## 9.9. room_members
+## 9.9. room_members (P2 — deferred)
 
 Menyimpan anggota kelompok.
 
@@ -689,7 +680,7 @@ user_id
 joined_at
 ```
 
-## 9.10. messages
+## 9.10. messages (P2 — deferred)
 
 Menyimpan pesan asli.
 
@@ -702,7 +693,7 @@ original_language
 created_at
 ```
 
-## 9.11. message_translations
+## 9.11. message_translations (P2 — deferred)
 
 Menyimpan terjemahan pesan.
 
@@ -715,7 +706,7 @@ context_note
 created_at
 ```
 
-## 9.12. reports
+## 9.12. reports (P2 — deferred)
 
 Menyimpan laporan.
 
@@ -730,7 +721,7 @@ status
 created_at
 ```
 
-## 9.13. blocks
+## 9.13. blocks (P2 — deferred)
 
 Menyimpan hubungan blokir.
 
@@ -741,7 +732,7 @@ blocked_id
 created_at
 ```
 
-Catatan: Skema ini merupakan rancangan konseptual. Tipe data, foreign key, unique constraints, indexes, cascade rules, dan kebijakan RLS harus ditentukan saat implementasi.
+Catatan: skema konseptual MVP, tipe data, foreign key, unique constraints, indexes, cascade rules, dan kebijakan RLS dirinci dalam `docs/DATABASE_SCHEMA.md`. Fitur deferred memerlukan kontrak dan migrasi terpisah sebelum dibuat.
 
 ---
 
@@ -755,12 +746,11 @@ Ketentuan:
 2. API key tidak boleh dikirim ke browser.
 3. RLS harus diterapkan pada tabel pengguna dan komunitas.
 4. Validasi dilakukan menggunakan Zod.
-5. Pengguna tidak boleh membaca pesan dari grup yang bukan anggotanya.
-6. Pengguna tidak boleh mengubah identitas atau hak akses pengguna lain.
-7. Visibilitas University Only wajib divalidasi melalui backend.
-8. Report dan Block harus memiliki aturan akses yang jelas.
-9. Input pengguna harus ditangani secara aman.
-10. Jangan mempercayai hasil AI sebagai sumber otorisasi.
+5. Pengguna tidak boleh mengubah identitas atau hak akses pengguna lain.
+6. Visibilitas University Only wajib divalidasi melalui backend/database.
+7. Input pengguna harus ditangani secara aman.
+8. Jangan mempercayai hasil AI sebagai sumber otorisasi.
+9. Service worker tidak boleh menyimpan sesi autentikasi atau respons privat.
 
 ---
 
@@ -781,7 +771,7 @@ Tanggung jawab:
 - Profile.
 - Discovery Feed.
 - Goal Card.
-- Group Chat interface.
+- Responsive/PWA interface.
 - Responsive design.
 - Integrasi API ke frontend.
 
@@ -794,11 +784,7 @@ Tanggung jawab:
 - Authentication integration.
 - RLS policies.
 - Goal Card API.
-- Matching logic.
-- Gemini integration.
-- Translation service.
-- Realtime integration.
-- Report and Block.
+- Optional Gemini translation service.
 - Deployment support.
 
 ## Shared Responsibilities
@@ -965,6 +951,7 @@ Waktu dapat disesuaikan dengan kondisi pengerjaan.
 - Menentukan database schema.
 - Menyepakati API contract.
 - Menyiapkan Git branches.
+- Menentukan route/locale dan strategi PWA/cache.
 
 ## Phase 2 — Core Development (10.00–12.00)
 
@@ -986,31 +973,27 @@ Developer A:
 - Discovery Feed.
 - Create Goal Card.
 - Goal Detail.
-- Join interaction.
+- Responsive states.
 
 Developer B:
-- Matching logic.
-- Gemini translation.
-- Translation storage.
-- API integration.
+- Goal Card API dan visibility policies.
+- Optional Gemini translation setelah alur teks asli berfungsi.
 
 ## Phase 4 — Community & Integration (14.00–15.30)
 
 Developer A:
-- Group Chat UI.
-- Translation display.
+- PWA manifest/offline fallback.
+- Original/translation display.
 - Responsive improvements.
 
 Developer B:
-- Supabase Realtime.
-- Message storage.
-- Report and Block.
 - Backend integration.
 
 ## Phase 5 — Testing & Polish (15.30–16.30)
 
 - Testing user journey.
-- Testing multilingual translation.
+- Testing public/university-only access.
+- Testing PWA cache exclusions and offline fallback.
 - Testing permissions.
 - Fix critical bugs.
 - Prepare demo accounts.
@@ -1048,40 +1031,37 @@ CampusBridge dianggap berhasil mencapai MVP apabila:
 
 ## Discovery & Goal Cards
 
-- Pengguna dapat melihat Goal Cards.
-- Pengguna dapat membuat Goal Card.
-- Pengguna dapat menentukan visibilitas.
-- Pengguna dapat membuka detail Goal Card.
-- Pengguna dapat bergabung.
-- Sistem memeriksa batas anggota dan hak akses.
+- Pengguna dengan profil lengkap dapat melihat Goal Cards yang boleh diakses.
+- Pengguna dapat membuat dan membuka detail Goal Card.
+- Pengguna dapat memilih visibilitas public atau university-only.
+- Pengguna dari universitas lain tidak dapat membaca Goal Card university-only, termasuk melalui URL/API langsung.
+- Pengguna yang tidak memiliki profil/universitas tidak memperoleh akses ke konten university-only.
+- Pengguna dapat membaca teks asli meskipun terjemahan tidak tersedia atau gagal.
 
-## AI Translation
+## AI Translation (optional P1)
 
-- Sistem dapat mengirim permintaan terjemahan ke Gemini melalui server.
-- Hasil terjemahan tersimpan.
-- Teks asli tetap terlihat.
-- Sistem dapat memberikan Context Note.
-- Sistem dapat menggunakan hasil terjemahan yang sudah tersimpan.
+- Jika diaktifkan, permintaan Gemini hanya dilakukan di server.
+- Teks asli tetap tersedia dan tidak ditimpa.
+- Hasil yang valid dapat disimpan dan digunakan kembali.
+- Jika Gemini gagal, aplikasi menampilkan error yang jelas, mempertahankan teks asli, dan menyediakan retry yang aman.
 
-## Matching
+## PWA
 
-- Sistem dapat merekomendasikan Goal Cards.
-- Matching berdasarkan tag dan preferensi.
-- Hasil rekomendasi tidak menentukan hak akses pengguna.
+- Manifest dan ikon valid; instalasi tersedia pada browser/perangkat yang mendukung.
+- Aplikasi memiliki offline fallback yang jelas dan tidak menyamar sebagai feed kosong.
+- Offline shell dan asset statis dapat dimuat; data pengguna/API/auth tidak masuk cache service worker.
+- Aplikasi inti tetap berfungsi di browser tanpa instalasi.
 
-## Group Chat
+## Deferred Features
 
-- Pengguna yang tergabung dapat mengirim pesan.
-- Pesan tersimpan.
-- Pesan dapat diperbarui melalui Realtime.
-- Pesan asli dan terjemahan dapat ditampilkan.
+- Join/matching, group chat/Realtime, report/block, dan push notification bukan kriteria MVP ini; fitur tersebut hanya diterima setelah scope dan kontrak keamanan disepakati terpisah.
 
 ## Security
 
-- Pengguna tidak dapat mengakses grup tanpa izin.
-- Pengguna tidak dapat membaca data pribadi pengguna lain.
+- RLS mencegah pengguna membaca atau mengubah data di luar hak aksesnya.
+- University-only ditegakkan oleh database/server, bukan hanya UI.
 - API key tidak terlihat di browser.
-- Report dan Block memiliki fungsi dasar.
+- Service worker tidak menyimpan respons privat atau sesi autentikasi.
 
 ---
 
@@ -1100,15 +1080,10 @@ Kevin — Mahasiswa Universitas B, China.
 1. Rafi melakukan registrasi dan melengkapi profil.
 2. Rafi memilih Bahasa Indonesia.
 3. Rafi membuat Goal Card untuk mencari teman belajar presentasi bahasa Inggris.
-4. Gemini menghasilkan terjemahan bahasa Inggris beserta konteks.
-5. Kevin login menggunakan akun demo.
-6. Kevin menggunakan interface English.
-7. Kevin menemukan Goal Card milik Rafi.
-8. Kevin melihat terjemahan tanpa kehilangan teks asli.
-9. Kevin bergabung ke ruang kelompok.
-10. Rafi dan Kevin bertukar pesan.
-11. Sistem menampilkan terjemahan pesan.
-12. Keduanya menyepakati aktivitas belajar bersama.
+4. Kevin login menggunakan akun demo dari universitas lain dan menggunakan interface English.
+5. Kevin melihat Goal Card public milik Rafi. Jika translation tersedia, Kevin membandingkannya dengan teks asli; jika tidak, teks asli tetap dapat dibaca.
+6. Rafi membuat Goal Card university-only dan tim menunjukkan bahwa Kevin tidak dapat membukanya.
+7. Tim memasang/membuka PWA pada perangkat yang mendukung, lalu menunjukkan offline fallback dan menjelaskan bahwa feed serta penulisan membutuhkan koneksi.
 
 **Pesan penutup demo:**
 
